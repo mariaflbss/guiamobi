@@ -1,0 +1,32 @@
+GUIAMOBI — CORREÇÃO DA AVALIAÇÃO + MICROFONE
+
+Este pacote altera somente:
+- mobile/src/components/MicrophoneButton.tsx
+- mobile/src/screens/ArrivalScreen.tsx
+- mobile/src/navigation/types.ts
+
+Também inclui APLICAR.ps1, que:
+- substitui esses 3 arquivos;
+- instala expo-speech-recognition 58.0.1;
+- garante o config plugin em mobile/app.config.js.
+
+Correções da avaliação:
+- remove as chaves "arrival.*" aparecendo na tela;
+- troca emojis por ícones vetoriais;
+- mantém avaliação de 1 a 5 estrelas;
+- Relatar problema abre somente os tipos de problema;
+- Adicionar observação abre somente a observação/microfone;
+- os dois controles agora têm aparência de botão.
+
+Microfone:
+- inicia reconhecimento real ao tocar em "Falar";
+- suporta autoStartVoice da busca de destino;
+- solicita permissão real;
+- usa pt-BR;
+- captura transcrição;
+- salva URI de áudio quando o recurso estiver disponível;
+- mostra erro claro quando o módulo nativo não está presente.
+
+ATENÇÃO:
+expo-speech-recognition é módulo nativo. Expo Go não consegue executar esse módulo.
+Depois de aplicar o pacote e validar o TypeScript, é necessário gerar uma nova build Android que contenha o módulo.

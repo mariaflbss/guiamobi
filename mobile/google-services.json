@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "794356118686",
+    "project_id": "guiamobi-acessivel",
+    "storage_bucket": "guiamobi-acessivel.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:794356118686:android:fe94c581db4a712cfab78f",
+        "android_client_info": {
+          "package_name": "com.guiamobi.acessivel"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAtkfCmceOu_Ljr6QU0ifJv3HjL3HYNT24"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
