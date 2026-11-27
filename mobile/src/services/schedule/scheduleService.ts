@@ -1,4 +1,4 @@
-import * as Calendar from 'expo-calendar';
+import * as Calendar from 'expo-calendar/legacy';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { secureStorageService } from '../storage/secureStorageService';

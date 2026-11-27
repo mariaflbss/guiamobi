@@ -1,9 +1,29 @@
-const baseConfig = require('./app.json');
-
 module.exports = {
-  ...baseConfig.expo,
-
   name: 'GuiaMobi Acessível',
+  slug: 'guiamobi-acessivel',
+  scheme: 'guiamobi',
+  version: '1.0.0',
+  orientation: 'portrait',
+  userInterfaceStyle: 'automatic',
+
+  ios: {
+    supportsTablet: true,
+    infoPlist: {
+      NSLocationWhenInUseUsageDescription:
+        'Usamos sua localização para sugerir sua origem e calcular rotas de transporte público.',
+    },
+  },
+
+  android: {
+    package: 'com.guiamobi.acessivel',
+    googleServicesFile: './google-services.json',
+    permissions: [
+      'ACCESS_FINE_LOCATION',
+      'ACCESS_COARSE_LOCATION',
+      'READ_CALENDAR',
+      'WRITE_CALENDAR',
+    ],
+  },
 
   extra: {
     eas: {
@@ -11,20 +31,8 @@ module.exports = {
     },
   },
 
-  android: {
-    ...baseConfig.expo.android,
-    permissions: Array.from(
-      new Set([
-        ...(baseConfig.expo.android?.permissions ?? []),
-        'READ_CALENDAR',
-        'WRITE_CALENDAR',
-      ]),
-    ),
-    package: 'com.guiamobi.acessivel',
-    googleServicesFile: './google-services.json',
-  },
-
   plugins: [
+      ['react-native-maps', { androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY }],
     [
       'expo-camera',
       {

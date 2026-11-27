@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { playClickSound } from '../services/feedback/clickService';
-import MapView, { Callout, Marker, Polyline, UrlTile } from 'react-native-maps';
+import MapView, { Callout, Marker, Polyline, PROVIDER_GOOGLE, UrlTile } from 'react-native-maps';
 import { useTranslation } from 'react-i18next';
 import { useAccessibility } from '../contexts/AccessibilityContext';
 import { AccessibleText } from './AccessibleText';
@@ -230,6 +230,22 @@ function isEssentialPoi(poi: MapPoi): boolean {
   if (categoryIsEssential) return true;
 
   return essentialNameTerms.some((term) => name.includes(term));
+}
+
+
+const MAX_MAP_SHAPE_POINTS = 2000;
+
+function limitMapCoordinates(points: Coordinates[]): Coordinates[] {
+  if (points.length <= MAX_MAP_SHAPE_POINTS) return points;
+
+  const result: Coordinates[] = [];
+  const step = (points.length - 1) / (MAX_MAP_SHAPE_POINTS - 1);
+
+  for (let index = 0; index < MAX_MAP_SHAPE_POINTS; index += 1) {
+    result.push(points[Math.round(index * step)]);
+  }
+
+  return result;
 }
 
 export function RouteMap({
@@ -595,6 +611,7 @@ export function RouteMap({
         {hasStops ? (
           <MapView
             ref={mapRef}
+            provider={PROVIDER_GOOGLE}
             style={StyleSheet.absoluteFill}
             mapType={offlineMapMode ? 'none' : mapType}
             minZoomLevel={offlineMapMode ? offlineMinZoom : ONLINE_MIN_ZOOM}
@@ -628,7 +645,7 @@ export function RouteMap({
 
             {realShape.length > 1 ? (
               <Polyline
-                coordinates={realShape}
+                coordinates={limitMapCoordinates(realShape)}
                 strokeColor={MAP_MARKER_COLORS.line}
                 strokeWidth={4}
                 lineCap="round"
@@ -639,7 +656,7 @@ export function RouteMap({
 
             {traveledShape && traveledShape.length > 1 ? (
               <Polyline
-                coordinates={traveledShape}
+                coordinates={limitMapCoordinates(traveledShape)}
                 strokeColor={MAP_MARKER_COLORS.line}
                 strokeWidth={6}
                 lineCap="round"
