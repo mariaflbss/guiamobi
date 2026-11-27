@@ -18,6 +18,12 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Instalar dependências
         working-directory: mobile
         run: npm ci
@@ -29,7 +35,7 @@ jobs:
           EXPO_PUBLIC_API_URL: https://test-otvk.onrender.com
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: |
-          npx eas-cli@27.11.0 build \
+          npx --yes eas-cli@27.11.0 build \
             --platform android \
             --profile preview \
             --local \
@@ -41,4 +47,4 @@ jobs:
         with:
           name: guiamobi-final
           path: mobile/guiamobi-final.apk
-          retention-days: 7
+          retention-days: 90
