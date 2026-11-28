@@ -415,7 +415,8 @@
     "removeOffline": "Remove route from offline use",
     "offlineSaveError": "Could not save the route for offline use.",
     "offlineSaved": "Route map data and previously loaded information saved for offline use.",
-    "offlineMapSaveFailed": "The route was saved, but the offline map could not be downloaded right now."
+    "offlineMapSaveFailed": "The route was saved, but the offline map could not be downloaded right now.",
+    "legendOrientationPoint": "Orientation point"
   },
   "tracking": {
     "title": "Trip in progress - Line {{code}}",

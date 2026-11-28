@@ -6,7 +6,7 @@ import { distanceMeters } from './geo';
 export const POI_PROXIMITY_METERS = 70;
 
 /** Raio (m) usado para exibir POIs no mapa ao redor da posição atual do usuário. */
-export const POI_MAP_PROXIMITY_METERS = 300;
+export const POI_MAP_PROXIMITY_METERS = 100;
 
 /**
  * Folga (m) para considerar que o usuário SAIU da área de um POI.

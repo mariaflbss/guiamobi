@@ -296,6 +296,17 @@ export async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
     `);
   }
 
+
+  if (version < 11) {
+    // US28: registra a origem da viagem concluída para que o histórico mostre
+    // o percurso completo origem → destino, sem exigir uma nova tabela.
+    await db.execAsync(`
+      ALTER TABLE trip_feedback ADD COLUMN origin_label TEXT NOT NULL DEFAULT 'Origem não informada';
+
+      PRAGMA user_version = 11;
+    `);
+  }
+
 }
 
 

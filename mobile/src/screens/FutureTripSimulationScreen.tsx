@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CalendarClock, Clock3, MapPin, Route as RouteIcon, Users } from 'lucide-react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { ScreenContainer } from '../components/ScreenContainer';
@@ -13,7 +13,7 @@ import { Card } from '../components/Card';
 import { InlineMessage } from '../components/InlineMessage';
 import { Icon } from '../components/Icon';
 import { useAccessibility } from '../contexts/AccessibilityContext';
-import { useSearchHistory } from '../hooks/useSearchHistory';
+import { useRouteDraft } from '../contexts/RouteDraftContext';
 import { useStatusBarStyle } from '../hooks/useStatusBarStyle';
 import { routesService } from '../services/api/routesService';
 import {
@@ -78,12 +78,31 @@ export function FutureTripSimulationScreen() {
   const { t } = useTranslation();
   const { theme, announce } = useAccessibility();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { lastRoute } = useSearchHistory();
+  const draft = useRouteDraft();
   const [dateText, setDateText] = React.useState('');
   const [timeText, setTimeText] = React.useState('');
   const [error, setError] = React.useState('');
   const [loading, setLoading] = React.useState(false);
   const [simulation, setSimulation] = React.useState<FutureTripSimulation | null>(null);
+  const selectingPlaceRef = React.useRef(false);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      if (selectingPlaceRef.current) {
+        selectingPlaceRef.current = false;
+        return undefined;
+      }
+
+      // Cada entrada na função de simulação começa com uma escolha nova.
+      // Ao voltar da busca de origem/destino, preservamos o que foi selecionado.
+      draft.setBoth(null, null);
+      setSimulation(null);
+      setError('');
+      setDateText('');
+      setTimeText('');
+      return undefined;
+    }, [draft]),
+  );
 
   useStatusBarStyle('light');
   const c = theme.colors;
@@ -92,8 +111,8 @@ export function FutureTripSimulationScreen() {
     setError('');
     setSimulation(null);
 
-    if (!lastRoute) {
-      setError(t('simulation.noRoute'));
+    if (!draft.origin || !draft.destination) {
+      setError(t('simulation.routeRequiredBody'));
       return;
     }
 
@@ -112,24 +131,29 @@ export function FutureTripSimulationScreen() {
     try {
       const options = await routesService.searchRoutes(
         {
-          latitude: lastRoute.originLatitude,
-          longitude: lastRoute.originLongitude,
+          latitude: draft.origin.latitude,
+          longitude: draft.origin.longitude,
         },
         {
-          latitude: lastRoute.destinationLatitude,
-          longitude: lastRoute.destinationLongitude,
+          latitude: draft.destination.latitude,
+          longitude: draft.destination.longitude,
         },
-      ).catch(() => []);
+      );
 
-      const selected = pickSimulationRoute(options, lastRoute.lineCode);
+      const selected = pickSimulationRoute(options, null);
+      if (!selected) {
+        setError(t('simulation.noRouteForPlaces'));
+        return;
+      }
+
       const result = buildFutureTripSimulation(
         {
-          originLabel: lastRoute.originLabel,
-          destinationLabel: lastRoute.destinationLabel,
-          lineCode: selected?.lineCode ?? lastRoute.lineCode,
-          lineName: selected?.lineName ?? null,
-          durationMinutes: selected?.durationMinutes ?? lastRoute.durationMinutes,
-          stopsCount: selected?.stopsCount ?? null,
+          originLabel: draft.origin.label,
+          destinationLabel: draft.destination.label,
+          lineCode: selected.lineCode ?? null,
+          lineName: selected.lineName ?? null,
+          durationMinutes: selected.durationMinutes ?? null,
+          stopsCount: selected.stopsCount ?? null,
         },
         targetAt,
       );
@@ -165,31 +189,44 @@ export function FutureTripSimulationScreen() {
     >
       <InlineMessage message={t('simulation.simulatedData')} tone="info" />
 
-      {!lastRoute ? (
-        <Card style={styles.card}>
-          <Icon icon={RouteIcon} size={26} color={c.primary} />
-          <AccessibleText variant="subtitle" weight="extrabold" style={styles.cardTitle}>
-            {t('simulation.routeRequiredTitle')}
-          </AccessibleText>
-          <AccessibleText variant="body" color={c.textSecondary}>
-            {t('simulation.routeRequiredBody')}
-          </AccessibleText>
-          <AccessibleButton
-            label={t('simulation.goHome')}
-            onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
-            style={styles.button}
-          />
-        </Card>
-      ) : (
-        <Card style={styles.card}>
+      <Card style={styles.card}>
           <AccessibleText variant="subtitle" weight="extrabold">
-            {t('simulation.formTitle')}
+            {t('simulation.routeTitle')}
+          </AccessibleText>
+
+          <AccessibleText variant="caption" color={c.textSecondary} style={styles.hint}>
+            {t('simulation.routeHint')}
+          </AccessibleText>
+
+          <AccessibleButton
+            label={draft.origin?.label ?? t('simulation.chooseOrigin')}
+            icon={MapPin}
+            variant="secondary"
+            onPress={() => { selectingPlaceRef.current = true; navigation.navigate('PlaceSearch', { field: 'origin' }); }}
+            size="lg"
+          />
+
+          <AccessibleButton
+            label={draft.destination?.label ?? t('simulation.chooseDestination')}
+            icon={MapPin}
+            variant="secondary"
+            onPress={() => { selectingPlaceRef.current = true; navigation.navigate('PlaceSearch', { field: 'destination' }); }}
+            size="lg"
+          />
+
+          <AccessibleText variant="caption" color={c.textSecondary} style={styles.selectedRoute}>
+            {draft.origin && draft.destination
+              ? `${draft.origin.label} → ${draft.destination.label}`
+              : t('simulation.selectBothPlaces')}
+          </AccessibleText>
+
+          <AccessibleText variant="subtitle" weight="extrabold" style={styles.formSectionTitle}>
+            {t('simulation.whenTitle')}
           </AccessibleText>
 
           <AccessibleText variant="caption" color={c.textSecondary} style={styles.hint}>
             {t('simulation.formHint')}
           </AccessibleText>
-
           <AccessibleTextInput
             label={t('simulation.date')}
             placeholder="DD/MM/AAAA"
@@ -214,12 +251,11 @@ export function FutureTripSimulationScreen() {
             label={t('simulation.simulate')}
             icon={CalendarClock}
             loading={loading}
-            disabled={!dateText.trim() || !timeText.trim()}
+            disabled={!draft.origin || !draft.destination || !dateText.trim() || !timeText.trim()}
             onPress={() => void simulate()}
             size="lg"
           />
         </Card>
-      )}
 
       {error ? <InlineMessage message={error} tone="error" /> : null}
 
@@ -329,6 +365,12 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: 4,
+  },
+  formSectionTitle: {
+    marginTop: 4,
+  },
+  selectedRoute: {
+    marginTop: -4,
   },
   summaryRow: {
     flexDirection: 'row',

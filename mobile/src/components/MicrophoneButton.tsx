@@ -1,73 +1,117 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
 import { Mic, Square } from 'lucide-react-native';
-import { useTranslation } from 'react-i18next';
 import { AccessibleButton } from './AccessibleButton';
 import { AccessibleText } from './AccessibleText';
+import { Icon } from './Icon';
 import { useAccessibility } from '../contexts/AccessibilityContext';
+import { playClickSound } from '../services/feedback/clickService';
 
 interface MicrophoneButtonProps {
   onPress?: () => void;
   onTranscript?: (text: string) => void;
   onAudioUri?: (uri: string) => void;
   autoStart?: boolean;
+  /** Em buscas de destino, encerra após a primeira transcrição final. */
+  autoStopOnFinal?: boolean;
+  /** Botão compacto para ficar ao lado do campo de endereço. */
+  compact?: boolean;
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
-  'not-allowed': 'PermissÃ£o de microfone ou reconhecimento de voz nÃ£o concedida.',
-  'service-not-allowed': 'O reconhecimento de voz nÃ£o estÃ¡ disponÃ­vel neste aparelho.',
-  'language-not-supported': 'O reconhecimento de voz em portuguÃªs nÃ£o estÃ¡ disponÃ­vel neste aparelho.',
-  'audio-capture': 'NÃ£o foi possÃ­vel acessar o microfone.',
-  'network': 'NÃ£o foi possÃ­vel concluir o reconhecimento de voz.',
-  'no-speech': 'NÃ£o identifiquei uma fala. Tente falar novamente.',
-  'speech-timeout': 'NÃ£o identifiquei uma fala. Tente falar novamente.',
+  'not-allowed': 'Permissão de microfone ou reconhecimento de voz não concedida.',
+  'service-not-allowed': 'O reconhecimento de voz não está disponível neste aparelho.',
+  'language-not-supported': 'O reconhecimento de voz em português não está disponível neste aparelho.',
+  'audio-capture': 'Não foi possível acessar o microfone.',
+  network: 'Não foi possível concluir o reconhecimento de voz.',
+  'no-speech': 'Não identifiquei uma fala. Tente falar novamente.',
+  'speech-timeout': 'Não identifiquei uma fala. Tente falar novamente.',
 };
+
+function joinTranscript(...parts: string[]): string {
+  return parts
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export function MicrophoneButton({
   onPress,
   onTranscript,
   onAudioUri,
   autoStart = false,
+  autoStopOnFinal = false,
+  compact = false,
 }: MicrophoneButtonProps) {
-  const { t } = useTranslation();
   const { theme, announce } = useAccessibility();
   const [recognizing, setRecognizing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const autoStartedRef = useRef(false);
+  const stoppingRef = useRef(false);
+  const finalTranscriptRef = useRef('');
+  const interimTranscriptRef = useRef('');
   const c = theme.colors;
 
+  function publishTranscript(interim = '') {
+    const full = joinTranscript(finalTranscriptRef.current, interim);
+    if (full) onTranscript?.(full);
+  }
+
   useSpeechRecognitionEvent('start', () => {
+    stoppingRef.current = false;
     setRecognizing(true);
     setErrorMessage(null);
   });
 
   useSpeechRecognitionEvent('end', () => {
     setRecognizing(false);
+    publishTranscript(interimTranscriptRef.current);
+    interimTranscriptRef.current = '';
+    stoppingRef.current = false;
   });
 
   useSpeechRecognitionEvent('result', (event) => {
     const transcript = event.results?.[0]?.transcript?.trim();
-    if (transcript) {
-      onTranscript?.(transcript);
+    if (!transcript) return;
+
+    if (event.isFinal) {
+      finalTranscriptRef.current = joinTranscript(finalTranscriptRef.current, transcript);
+      interimTranscriptRef.current = '';
+      publishTranscript();
+
+      if (autoStopOnFinal) {
+        stoppingRef.current = true;
+        try {
+          ExpoSpeechRecognitionModule.stop();
+        } catch {
+          stoppingRef.current = false;
+        }
+      }
+      return;
     }
+
+    interimTranscriptRef.current = transcript;
+    publishTranscript(transcript);
   });
 
   useSpeechRecognitionEvent('audioend', (event) => {
-    if (event.uri) {
-      onAudioUri?.(event.uri);
-    }
+    if (event.uri) onAudioUri?.(event.uri);
   });
 
   useSpeechRecognitionEvent('error', (event) => {
+    if (stoppingRef.current) return;
+
     setRecognizing(false);
     const message =
       ERROR_MESSAGES[event.error] ||
       event.message ||
-      'NÃ£o foi possÃ­vel iniciar o reconhecimento de voz.';
+      'Não foi possível iniciar o reconhecimento de voz.';
     setErrorMessage(message);
     announce(message, { haptic: 'warning' });
   });
@@ -75,6 +119,9 @@ export function MicrophoneButton({
   async function startRecognition() {
     try {
       setErrorMessage(null);
+      finalTranscriptRef.current = '';
+      interimTranscriptRef.current = '';
+      stoppingRef.current = false;
 
       const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!permission.granted) {
@@ -87,28 +134,39 @@ export function MicrophoneButton({
       if (!ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
         const message =
           Platform.OS === 'android'
-            ? 'O reconhecimento de voz nÃ£o estÃ¡ disponÃ­vel. Verifique se o serviÃ§o de reconhecimento de voz do Android estÃ¡ ativado.'
-            : 'O reconhecimento de voz nÃ£o estÃ¡ disponÃ­vel neste aparelho.';
+            ? 'O reconhecimento de voz não está disponível. Verifique se o serviço de reconhecimento de voz do Android está ativado.'
+            : 'O reconhecimento de voz não está disponível neste aparelho.';
         setErrorMessage(message);
         announce(message, { haptic: 'warning' });
         return;
       }
 
-      announce('Fale perto do celular. Diga o endereÃ§o com calma.', { haptic: 'light' });
+      announce('Fale agora. Você pode falar com calma.', { haptic: 'light' });
 
       ExpoSpeechRecognitionModule.start({
         lang: 'pt-BR',
         interimResults: true,
-        continuous: false,
-        recordingOptions: onAudioUri
-          ? {
-              persist: true,
-            }
-          : undefined,
+        maxAlternatives: 1,
+        continuous: true,
+        requiresOnDeviceRecognition: false,
+        androidIntentOptions: {
+          EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 30000,
+          EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS: 30000,
+        },
+        contextualStrings: [
+          'GuiaMobi',
+          'ônibus',
+          'parada',
+          'linha',
+          'acessibilidade',
+          'motorista',
+          'ponto de orientação',
+        ],
+        recordingOptions: onAudioUri ? { persist: true } : undefined,
       });
     } catch {
       const message =
-        'O mÃ³dulo de reconhecimento de voz nÃ£o estÃ¡ disponÃ­vel nesta versÃ£o do aplicativo. Instale uma nova versÃ£o do aplicativo com o reconhecimento de voz configurado.';
+        'O reconhecimento de voz não está disponível nesta versão do aplicativo. Instale uma nova versão do aplicativo com o reconhecimento de voz configurado.';
       setRecognizing(false);
       setErrorMessage(message);
       announce(message, { haptic: 'warning' });
@@ -116,14 +174,18 @@ export function MicrophoneButton({
   }
 
   function stopRecognition() {
+    stoppingRef.current = true;
+    publishTranscript(interimTranscriptRef.current);
     try {
       ExpoSpeechRecognitionModule.stop();
     } catch {
       setRecognizing(false);
+      stoppingRef.current = false;
     }
   }
 
   function handlePress() {
+    playClickSound();
     onPress?.();
     if (recognizing) {
       stopRecognition();
@@ -142,10 +204,59 @@ export function MicrophoneButton({
     return () => clearTimeout(timer);
   }, [autoStart]);
 
+  if (compact) {
+    return (
+      <View style={styles.compactContainer}>
+        <Pressable
+          onPress={handlePress}
+          accessibilityRole="button"
+          accessibilityLabel={recognizing ? 'Parar de ouvir' : 'Falar agora'}
+          accessibilityHint="Use o microfone para informar o destino por voz."
+          accessibilityState={{ busy: recognizing }}
+          style={[
+            styles.compactButton,
+            {
+              backgroundColor: recognizing ? c.errorSoft : c.surface,
+              borderColor: recognizing ? c.error : c.borderStrong,
+            },
+          ]}
+        >
+          <Icon
+            icon={recognizing ? Square : Mic}
+            size={22}
+            color={recognizing ? c.error : c.primary}
+            strokeWidth={2.2}
+          />
+        </Pressable>
+        {recognizing ? (
+          <AccessibleText
+            variant="caption"
+            weight="bold"
+            color={c.primary}
+            style={styles.status}
+            accessibilityLiveRegion="polite"
+          >
+            Ouvindo…
+          </AccessibleText>
+        ) : null}
+        {errorMessage ? (
+          <AccessibleText
+            variant="caption"
+            color={c.error}
+            style={styles.error}
+            accessibilityLiveRegion="polite"
+          >
+            {errorMessage}
+          </AccessibleText>
+        ) : null}
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <AccessibleButton
-        label={recognizing ? 'Parar de ouvir' : 'Falar'}
+        label={recognizing ? 'Parar de ouvir' : 'Falar agora'}
         icon={recognizing ? Square : Mic}
         variant={recognizing ? 'danger' : 'secondary'}
         onPress={handlePress}
@@ -160,14 +271,14 @@ export function MicrophoneButton({
           style={styles.status}
           accessibilityLiveRegion="polite"
         >
-          Ouvindoâ€¦ fale agora.
+          Ouvindo… fale agora.
         </AccessibleText>
       ) : null}
 
       {errorMessage ? (
         <AccessibleText
           variant="caption"
-          color={c.warningStrong}
+          color={c.error}
           style={styles.error}
           accessibilityLiveRegion="polite"
         >
@@ -186,6 +297,19 @@ const styles = StyleSheet.create({
   button: {
     alignSelf: 'stretch',
   },
+  compactContainer: {
+    alignItems: 'center',
+    gap: 4,
+    width: 56,
+  },
+  compactButton: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   status: {
     textAlign: 'center',
   },
@@ -193,4 +317,3 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
-

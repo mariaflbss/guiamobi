@@ -3,6 +3,7 @@ import { withDatabase } from '../index';
 export type TripFeedbackRecord = {
   id: string;
   userId: string;
+  originLabel: string;
   placeName: string;
   lineCode: string;
   lineName: string;
@@ -37,14 +38,15 @@ export const tripFeedbackRepository = {
     await withDatabase(async (db) => {
       await db.runAsync(
         `INSERT OR REPLACE INTO trip_feedback (
-          id, user_id, place_name, line_code, line_name, duration_minutes,
+          id, user_id, origin_label, place_name, line_code, line_name, duration_minutes,
           stops_count, started_at, arrived_at, rating, information_accuracy,
           alert_helpfulness, note, problem_type, problem_description,
           problem_photo_uri, problem_audio_uri, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           record.id,
           record.userId,
+          record.originLabel,
           record.placeName,
           record.lineCode,
           record.lineName,
@@ -68,11 +70,20 @@ export const tripFeedbackRepository = {
     return record;
   },
 
-  async listByUser(userId: string): Promise<TripFeedbackRecord[]> {
+  async listByUser(
+    userId: string,
+    options: { limit?: number; referenceDate?: Date } = {},
+  ): Promise<TripFeedbackRecord[]> {
+    const limit = Math.max(1, Math.min(10, options.limit ?? 10));
+    const referenceDate = options.referenceDate ?? new Date();
+    const monthStart = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1, 0, 0, 0, 0).toISOString();
+    const nextMonth = new Date(referenceDate.getFullYear(), referenceDate.getMonth() + 1, 1, 0, 0, 0, 0).toISOString();
+
     return withDatabase(async (db) => {
       const rows = await db.getAllAsync<{
         id: string;
         user_id: string;
+        origin_label: string;
         place_name: string;
         line_code: string;
         line_name: string;
@@ -92,14 +103,17 @@ export const tripFeedbackRepository = {
       }>(
         `SELECT * FROM trip_feedback
          WHERE user_id = ?
+           AND created_at >= ?
+           AND created_at < ?
          ORDER BY created_at DESC
-         LIMIT 30`,
-        [userId],
+         LIMIT ?`,
+        [userId, monthStart, nextMonth, limit],
       );
 
       return rows.map((row) => ({
         id: row.id,
         userId: row.user_id,
+        originLabel: row.origin_label,
         placeName: row.place_name,
         lineCode: row.line_code,
         lineName: row.line_name,
@@ -117,6 +131,12 @@ export const tripFeedbackRepository = {
         problemAudioUri: row.problem_audio_uri,
         createdAt: row.created_at,
       }));
+    });
+  },
+
+  async clearByUser(userId: string): Promise<void> {
+    await withDatabase(async (db) => {
+      await db.runAsync('DELETE FROM trip_feedback WHERE user_id = ?', [userId]);
     });
   },
 };

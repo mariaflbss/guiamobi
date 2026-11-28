@@ -153,7 +153,7 @@
     "subtitle": "Suas viagens recentes",
     "empty": "Nenhuma pesquisa recente ainda.",
     "repeatSearch": "Repetir busca",
-    "selectHint": "Toque para repetir esta busca de origem e destino",
+    "selectHint": "Toque para repetir esta busca",
     "today": "Hoje",
     "yesterday": "Ontem",
     "durationShort": "{{count}} min",
@@ -166,7 +166,27 @@
     "performanceSubtitle": "Resumo agregado das viagens concluídas neste dispositivo.",
     "performanceTrips": "Viagens concluídas: {{count}}",
     "performanceAverage": "Tempo médio: {{minutes}} min",
-    "performancePrivacy": "Os dados do relatório são apresentados de forma agregada, sem nome, e-mail ou localização."
+    "performancePrivacy": "Os dados do relatório são apresentados de forma agregada, sem nome, e-mail ou localização.",
+    "completedButton": "Viagens realizadas",
+    "consultedButton": "Viagens consultadas",
+    "completedMonthHint": "Viagens realizadas em {{month}}. Até 10 registros são mantidos neste período.",
+    "emptyCompleted": "Nenhuma viagem realizada neste mês ainda.",
+    "emptyConsulted": "Nenhuma viagem consultada ainda.",
+    "ratingLabel": "Avaliação",
+    "durationLabel": "Duração",
+    "stopsLabel": "Número de paradas",
+    "observationLabel": "Observação",
+    "noObservation": "Nenhuma observação.",
+    "viewReport": "Ver relatório",
+    "reportTitle": "Relatório da viagem",
+    "generalRating": "Avaliação da viagem",
+    "informationRating": "Avaliação das informações",
+    "alertRating": "Avaliação dos alertas",
+    "problemTitle": "Problema relatado",
+    "problemReported": "Problema relatado",
+    "noProblem": "Nenhum problema relatado.",
+    "photoLabel": "Foto anexada",
+    "transcriptionLabel": "Transcrição do microfone"
   },
   "settings": {
     "title": "Configurações",
@@ -415,7 +435,8 @@
     "removeOffline": "Remover rota do uso offline",
     "offlineSaveError": "Não foi possível salvar a rota para uso offline.",
     "offlineSaved": "Mapa da rota e dados previamente carregados salvos para uso offline.",
-    "offlineMapSaveFailed": "A rota foi salva, mas não foi possível baixar o mapa offline agora."
+    "offlineMapSaveFailed": "A rota foi salva, mas não foi possível baixar o mapa offline agora.",
+    "legendOrientationPoint": "Ponto de orientação"
   },
   "tracking": {
     "title": "Viagem em andamento - Linha {{code}}",

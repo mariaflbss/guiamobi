@@ -83,6 +83,7 @@ export function RoutesFoundScreen({ route, navigation }: Props) {
       durationMinutes: option.durationMinutes,
       stopsCount: option.stopsCount,
       nextDeparture: option.nextDeparture,
+      originLabel: origin.label,
       destinationLabel: destination.label,
       originLatitude: origin.latitude,
       originLongitude: origin.longitude,

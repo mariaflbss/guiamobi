@@ -17,7 +17,6 @@ import {
   Save,
   Share2,
   Smile,
-  Star,
 } from 'lucide-react-native';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { AccessibleText } from '../components/AccessibleText';
@@ -48,6 +47,7 @@ const FACE_OPTIONS: FaceOption[] = [
 ];
 
 const FACE_LABELS = ['Não', 'Parcialmente', 'Sim'];
+const RATING_FACE_LABELS = ['Ruim', 'Regular', 'Boa'];
 
 export function ArrivalScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
@@ -63,7 +63,7 @@ export function ArrivalScreen({ route, navigation }: Props) {
   const [problemType, setProblemType] = useState<TripProblemType | null>(null);
   const [problemDescription, setProblemDescription] = useState('');
   const [reportPhotoUri, setReportPhotoUri] = useState<string | null>(null);
-  const [reportAudioUri, setReportAudioUri] = useState<string | null>(null);
+  const [reportTranscription, setReportTranscription] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [arrivedAt] = useState(() => new Date());
@@ -157,6 +157,7 @@ export function ArrivalScreen({ route, navigation }: Props) {
     try {
       await tripFeedbackRepository.save({
         userId: user.id,
+        originLabel: trip.originLabel,
         placeName,
         lineCode: trip.lineCode,
         lineName: trip.lineName,
@@ -171,7 +172,7 @@ export function ArrivalScreen({ route, navigation }: Props) {
         problemType,
         problemDescription: problemDescription.trim() || null,
         problemPhotoUri: reportPhotoUri,
-        problemAudioUri: reportAudioUri,
+        problemAudioUri: reportTranscription,
       });
 
       setSaved(true);
@@ -233,22 +234,27 @@ export function ArrivalScreen({ route, navigation }: Props) {
 
       <Card style={styles.card}>
         <View style={styles.sectionHeading}>
-          <Icon icon={Star} size={22} color={c.warningStrong} />
+          <Icon icon={Smile} size={22} color={c.primary} />
           <AccessibleText variant="subtitle" weight="extrabold">Avalie sua viagem</AccessibleText>
         </View>
-        <View style={styles.stars} accessibilityRole="radiogroup" accessibilityLabel="Avaliação da viagem">
-          {[1, 2, 3, 4, 5].map((value) => (
-            <Pressable
-              key={value}
-              onPress={() => { playClickSound(); setRating(value); }}
-              accessibilityRole="radio"
-              accessibilityLabel={t('arrival.starLabel', { count: value })}
-              accessibilityState={{ selected: rating === value, checked: rating === value }}
-              style={styles.star}
-            >
-              <Icon icon={Star} size={30} color={value <= rating ? c.warningStrong : c.borderStrong} fill={value <= rating ? c.warningStrong : 'none'} />
-            </Pressable>
-          ))}
+        <View style={styles.faceRow} accessibilityRole="radiogroup" accessibilityLabel="Avaliação geral da viagem">
+          {FACE_OPTIONS.map((option, index) => {
+            const selected = rating === option.value;
+            const label = RATING_FACE_LABELS[index];
+            return (
+              <Pressable
+                key={option.value}
+                onPress={() => { playClickSound(); setRating(option.value); }}
+                accessibilityRole="radio"
+                accessibilityLabel={label}
+                accessibilityState={{ selected, checked: selected }}
+                style={[styles.faceOption, { borderColor: selected ? c.primary : c.border, backgroundColor: selected ? c.primarySoft : c.surface }]}
+              >
+                <Icon icon={option.icon} size={34} color={selected ? c.primary : c.textSecondary} />
+                <AccessibleText variant="caption" weight={selected ? 'extrabold' : 'semibold'} style={styles.center}>{label}</AccessibleText>
+              </Pressable>
+            );
+          })}
         </View>
       </Card>
 
@@ -341,15 +347,15 @@ export function ArrivalScreen({ route, navigation }: Props) {
             />
 
             <AccessibleButton
-              label={reportPhotoUri ? 'Foto anexada' : 'Anexar foto'}
+              label={reportPhotoUri ? 'Substituir foto' : 'Adicionar uma foto'}
               icon={Camera}
               variant="secondary"
               onPress={() => void attachPhoto()}
             />
 
-            <MicrophoneButton onAudioUri={setReportAudioUri} />
-            {reportAudioUri ? (
-              <AccessibleText variant="caption" weight="bold" color={c.success}>Áudio anexado.</AccessibleText>
+            <MicrophoneButton onTranscript={setReportTranscription} />
+            {reportTranscription ? (
+              <AccessibleText variant="caption" weight="bold" color={c.success}>Transcrição registrada.</AccessibleText>
             ) : null}
 
             <AccessibleButton label="Fechar relato" variant="link" onPress={() => setReportVisible(false)} />
@@ -418,8 +424,6 @@ const styles = StyleSheet.create({
   sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   value: { flexShrink: 1, textAlign: 'right' },
-  stars: { flexDirection: 'row', justifyContent: 'center', gap: 4 },
-  star: { width: MIN_TOUCH_TARGET + 4, height: MIN_TOUCH_TARGET + 4, alignItems: 'center', justifyContent: 'center' },
   faceRow: { flexDirection: 'row', gap: 8 },
   faceOption: { flex: 1, minHeight: 112, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 6, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', gap: 8 },
   expandedBlock: { gap: 10 },

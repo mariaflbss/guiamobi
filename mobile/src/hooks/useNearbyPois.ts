@@ -17,7 +17,7 @@ const POI_CELL_DEGREES = 0.01;
 // A consulta é feita no CENTRO da célula com folga sobre o raio de 1 km (meia
 // diagonal da célula ~160 m). Assim qualquer posição dentro da célula tem
 // cobertura local mais enxuta e reduz a quantidade de dados consultados.
-const QUERY_RADIUS_METERS = 1_000;
+const QUERY_RADIUS_METERS = 1_500;
 const MAX_ATTEMPTS = 2;
 
 function remember(key: string, value: PoiItem[]): void {

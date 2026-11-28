@@ -117,6 +117,7 @@ export function RoutesTabScreen() {
       durationMinutes: option.durationMinutes,
       stopsCount: option.stopsCount,
       nextDeparture: option.nextDeparture,
+      originLabel: currentRoute?.originLabel,
       destinationLabel: currentRoute?.destinationLabel,
       originLatitude: currentRoute?.originLatitude,
       originLongitude: currentRoute?.originLongitude,
@@ -138,6 +139,7 @@ export function RoutesTabScreen() {
       durationMinutes: item.option.durationMinutes,
       stopsCount: item.option.stopsCount,
       nextDeparture: item.option.nextDeparture,
+      originLabel: item.originLabel,
       destinationLabel: item.destinationLabel,
       originLatitude: item.originLatitude,
       originLongitude: item.originLongitude,
@@ -310,20 +312,6 @@ export function RoutesTabScreen() {
         ) : null}
       </View>
 
-      {!currentRoute ? (
-        <View style={styles.empty}>
-          <InlineMessage message={t('routes.tabEmpty')} tone="info" />
-
-          <AccessibleButton
-            label={t('routes.tabGoHome')}
-            icon={Search}
-            onPress={() =>
-              navigation.navigate('MainTabs', { screen: 'Home' })
-            }
-          />
-        </View>
-      ) : null}
-
       <View
         style={[
           styles.searchSection,
@@ -443,6 +431,8 @@ export function RoutesTabScreen() {
           tone="warning"
         />
       ) : null}
+
+      {!currentRoute ? <InlineMessage message={t('routes.tabEmpty')} tone="info" /> : null}
 
       {options.length > 0 ? (
         <>

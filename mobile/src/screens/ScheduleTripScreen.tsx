@@ -3,7 +3,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, Clock3, MapPin, Search, LocateFixed, Trash2 } from 'lucide-react-native';
+import { CalendarDays, Clock3, MapPin, Search, LocateFixed } from 'lucide-react-native';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { AccessibleText } from '../components/AccessibleText';
@@ -15,7 +15,7 @@ import { InlineMessage } from '../components/InlineMessage';
 import { useAccessibility } from '../contexts/AccessibilityContext';
 import { useLocationSearch } from '../hooks/useLocationSearch';
 import { AppStackParamList } from '../navigation/types';
-import { scheduleService, ScheduledTrip } from '../services/schedule/scheduleService';
+import { scheduleService } from '../services/schedule/scheduleService';
 import { playClickSound } from '../services/feedback/clickService';
 
 type Navigation = NativeStackNavigationProp<AppStackParamList>;
@@ -60,13 +60,6 @@ function parseDateTime(dateText: string, timeText: string): Date | null {
   return result;
 }
 
-function formatSavedDate(iso: string): string {
-  return new Intl.DateTimeFormat('pt-BR', {
-    dateStyle: 'full',
-    timeStyle: 'short',
-  }).format(new Date(iso));
-}
-
 export function ScheduleTripScreen() {
   const { t } = useTranslation();
   const { theme, announce } = useAccessibility();
@@ -79,7 +72,7 @@ export function ScheduleTripScreen() {
   const [meetingQuery, setMeetingQuery] = React.useState('');
   const [meetingPointLabel, setMeetingPointLabel] = React.useState('');
   const [meetingPointCoords, setMeetingPointCoords] = React.useState<{ latitude: number; longitude: number } | null>(null);
-  const [savedTrip, setSavedTrip] = React.useState<ScheduledTrip | null>(null);
+  const [scheduledCount, setScheduledCount] = React.useState(0);
   const [error, setError] = React.useState('');
   const [saving, setSaving] = React.useState(false);
 
@@ -94,8 +87,8 @@ export function ScheduleTripScreen() {
   } = useLocationSearch();
 
   const loadSchedule = React.useCallback(async () => {
-    const existing = await scheduleService.get().catch(() => null);
-    setSavedTrip(existing);
+    const existing = await scheduleService.list().catch(() => []);
+    setScheduledCount(existing.length);
   }, []);
 
   useFocusEffect(
@@ -150,7 +143,7 @@ export function ScheduleTripScreen() {
 
     setSaving(true);
     try {
-      const result = await scheduleService.create({
+      await scheduleService.create({
         destination: destination.trim(),
         startsAt: startsAt.toISOString(),
         meetingPointLabel: meetingPointLabel.trim(),
@@ -158,7 +151,13 @@ export function ScheduleTripScreen() {
         longitude: meetingPointCoords.longitude,
       });
 
-      setSavedTrip(result);
+      setScheduledCount((count) => count + 1);
+      setDestination('');
+      setDateText('');
+      setTimeText('');
+      setMeetingQuery('');
+      setMeetingPointLabel('');
+      setMeetingPointCoords(null);
       announce(t('schedule.savedAnnounce'), { haptic: 'success' });
       Alert.alert(t('schedule.savedTitle'), t('schedule.savedMessage'));
     } catch (err) {
@@ -169,16 +168,7 @@ export function ScheduleTripScreen() {
     }
   }
 
-  async function cancelSchedule() {
-    setError('');
-    try {
-      await scheduleService.cancel();
-      setSavedTrip(null);
-      announce(t('schedule.cancelledAnnounce'), { haptic: 'success' });
-    } catch {
-      setError(t('schedule.cancelError'));
-    }
-  }
+
 
   return (
     <ScreenContainer
@@ -191,38 +181,22 @@ export function ScheduleTripScreen() {
         />
       }
     >
-      {savedTrip ? (
-        <Card style={styles.savedCard}>
-          <View style={[styles.savedIcon, { backgroundColor: c.primarySoft }]}>
-            <Icon icon={CalendarDays} size={24} color={c.primary} />
-          </View>
-          <View style={styles.savedTexts}>
-            <AccessibleText variant="subtitle" weight="extrabold">
-              {t('schedule.existingTitle')}
-            </AccessibleText>
-            <AccessibleText variant="body" weight="bold">
-              {savedTrip.destination}
-            </AccessibleText>
-            <AccessibleText variant="caption" color={c.textSecondary}>
-              {formatSavedDate(savedTrip.startsAt)}
-            </AccessibleText>
-            <AccessibleText variant="caption" color={c.textSecondary}>
-              {t('schedule.existingMeetingPoint', { point: savedTrip.meetingPointLabel })}
-            </AccessibleText>
-          </View>
-          <Pressable
-            onPress={() => {
-              playClickSound();
-              void cancelSchedule();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('schedule.cancel')}
-            style={[styles.deleteButton, { borderColor: c.border }]}
-          >
-            <Icon icon={Trash2} size={20} color={c.error} />
-          </Pressable>
-        </Card>
-      ) : null}
+      <Card style={styles.listButtonCard}>
+        <AccessibleText variant="subtitle" weight="extrabold">
+          {t('schedule.savedTripsTitle')}
+        </AccessibleText>
+        <AccessibleText variant="caption" color={c.textSecondary}>
+          {scheduledCount === 0
+            ? t('schedule.noSavedTrips')
+            : t(scheduledCount === 1 ? 'schedule.savedTripsCount_one' : 'schedule.savedTripsCount_other', { count: scheduledCount })}
+        </AccessibleText>
+        <AccessibleButton
+          label={t('schedule.viewScheduledTrips')}
+          icon={CalendarDays}
+          variant="secondary"
+          onPress={() => navigation.navigate('ScheduledTrips')}
+        />
+      </Card>
 
       <Card style={styles.formCard}>
         <AccessibleText variant="subtitle" weight="extrabold">
@@ -378,6 +352,7 @@ export function ScheduleTripScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  listButtonCard: { padding: 16, gap: 8, marginBottom: 16 },
   formCard: { padding: 16, gap: 0 },
   formHint: { marginTop: 4, marginBottom: 16 },
   row: { flexDirection: 'row', gap: 10 },
@@ -396,29 +371,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   saveButton: { marginTop: 8 },
-  savedCard: {
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 16,
-  },
-  savedIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  savedTexts: { flex: 1, gap: 2 },
-  deleteButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   ruleCard: { padding: 16, gap: 8, marginTop: 16 },
 });
 

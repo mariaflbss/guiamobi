@@ -23,6 +23,7 @@ import { TutorialScreen } from '../screens/TutorialScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { FutureTripSimulationScreen } from '../screens/FutureTripSimulationScreen';
 import { ScheduleTripScreen } from '../screens/ScheduleTripScreen';
+import { ScheduledTripsScreen } from '../screens/ScheduledTripsScreen';
 import { useAuth } from '../hooks/useAuth';
 import { OfflineStatusBanner } from '../components/OfflineStatusBanner';
 import { LineNoticeBanner } from '../components/LineNoticeBanner';
@@ -73,6 +74,7 @@ export function AppNavigator() {
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="FutureTripSimulation" component={FutureTripSimulationScreen} />
       <Stack.Screen name="ScheduleTrip" component={ScheduleTripScreen} />
+      <Stack.Screen name="ScheduledTrips" component={ScheduledTripsScreen} />
       </Stack.Navigator>
       <LineNoticeBanner />
     </View>

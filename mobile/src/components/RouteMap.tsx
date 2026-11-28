@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { playClickSound } from '../services/feedback/clickService';
+import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import MapView, { Callout, Marker, Polyline, PROVIDER_GOOGLE, UrlTile } from 'react-native-maps';
 import { useTranslation } from 'react-i18next';
 import { useAccessibility } from '../contexts/AccessibilityContext';
@@ -39,6 +40,8 @@ interface RouteMapProps {
   showIntermediateStops?: boolean;
   /** Mantém a legenda estável durante uma viagem, mesmo quando os marcadores entram/saem. */
   stableLegend?: boolean;
+  /** Define a legenda específica da tela. */
+  legendVariant?: 'default' | 'route' | 'tracking';
 }
 
 const MAP_TYPES = [
@@ -267,6 +270,7 @@ export function RouteMap({
   offlineRegionKey,
   showIntermediateStops = false,
   stableLegend = false,
+  legendVariant = 'default',
 }: RouteMapProps) {
   const { t } = useTranslation();
   const { theme, speak, stopSpeech, language } = useAccessibility();
@@ -281,6 +285,7 @@ export function RouteMap({
   const [offlineTileTemplate, setOfflineTileTemplate] = useState<string | null>(null);
   const [offlineMinZoom, setOfflineMinZoom] = useState(12);
   const [offlineMaxZoom, setOfflineMaxZoom] = useState(15);
+  const [legendExpanded, setLegendExpanded] = useState(false);
 
   const hasStops = stops.length > 0;
   const evaluatedShape = useMemo(
@@ -691,49 +696,57 @@ export function RouteMap({
 
         <View
           style={[styles.legend, { backgroundColor: c.surface }]}
-          accessible={false}
-          importantForAccessibility="no-hide-descendants"
+          accessible
         >
-          {(stableLegend || user) ? (
-            <LegendDot
-              color={MAP_MARKER_COLORS.you}
-              label={t('routeDetail.legendYou')}
-            />
-          ) : null}
+          <Pressable
+            onPress={() => {
+              playClickSound();
+              setLegendExpanded((current) => !current);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={legendExpanded ? 'Recolher legenda do mapa' : 'Expandir legenda do mapa'}
+            accessibilityState={{ expanded: legendExpanded }}
+            style={styles.legendHeader}
+            hitSlop={6}
+          >
+            <AccessibleText variant="caption" weight="extrabold">Legenda</AccessibleText>
+            {legendExpanded ? (
+              <ChevronUp size={18} color={c.text} />
+            ) : (
+              <ChevronDown size={18} color={c.text} />
+            )}
+          </Pressable>
 
-          {(stableLegend || (boardingIndex != null && boardingIndex >= 0)) ? (
-            <LegendDot
-              color={MAP_MARKER_COLORS.origin}
-              label={t('routeDetail.legendOrigin')}
-            />
-          ) : null}
-
-          {(stableLegend || (destinationIndex != null && destinationIndex >= 0)) ? (
-            <LegendDot
-              color={MAP_MARKER_COLORS.destination}
-              label={t('routeDetail.legendDestination')}
-            />
-          ) : null}
-
-          {(stableLegend || Boolean(favorites && favorites.length > 0)) ? (
-            <LegendDot
-              color={MAP_MARKER_COLORS.favorite}
-              label={t('routeDetail.legendFavorite')}
-            />
-          ) : null}
-
-          {(stableLegend || (showIntermediateStops && stops.length > 2)) ? (
-            <LegendDot
-              color={MAP_MARKER_COLORS.stop}
-              label={t('routeDetail.mapStop')}
-            />
-          ) : null}
-
-          {(stableLegend || visiblePois.length > 0) ? (
-            <LegendDot
-              color={MAP_MARKER_COLORS.poi}
-              label={t('routeDetail.legendPoi')}
-            />
+          {legendExpanded ? (
+            <View style={styles.legendItems}>
+              {legendVariant === 'route' ? (
+                <>
+                  <LegendDot color={MAP_MARKER_COLORS.origin} label={t('routeDetail.legendOrigin')} />
+                  <LegendDot color={MAP_MARKER_COLORS.destination} label={t('routeDetail.legendDestination')} />
+                  <LegendLine color={MAP_MARKER_COLORS.line} label={t('routeDetail.legendLine', { code: lineCode })} />
+                </>
+              ) : legendVariant === 'tracking' ? (
+                <>
+                  <LegendDot color={MAP_MARKER_COLORS.you} label={t('routeDetail.legendYou')} />
+                  <LegendDot color={MAP_MARKER_COLORS.origin} label={t('routeDetail.legendOrigin')} />
+                  <LegendDot color={MAP_MARKER_COLORS.destination} label={t('routeDetail.legendDestination')} />
+                  <LegendDot color={MAP_MARKER_COLORS.favorite} label={t('routeDetail.legendFavorite')} />
+                  <LegendDot color={MAP_MARKER_COLORS.stop} label={t('routeDetail.mapStop')} />
+                  <LegendDot color={MAP_MARKER_COLORS.poi} label={t('routeDetail.legendOrientationPoint')} />
+                  <LegendLine color={MAP_MARKER_COLORS.line} label={t('routeDetail.legendLine', { code: lineCode })} />
+                </>
+              ) : (
+                <>
+                  {(stableLegend || user) ? <LegendDot color={MAP_MARKER_COLORS.you} label={t('routeDetail.legendYou')} /> : null}
+                  {(stableLegend || (boardingIndex != null && boardingIndex >= 0)) ? <LegendDot color={MAP_MARKER_COLORS.origin} label={t('routeDetail.legendOrigin')} /> : null}
+                  {(stableLegend || (destinationIndex != null && destinationIndex >= 0)) ? <LegendDot color={MAP_MARKER_COLORS.destination} label={t('routeDetail.legendDestination')} /> : null}
+                  {(stableLegend || Boolean(favorites && favorites.length > 0)) ? <LegendDot color={MAP_MARKER_COLORS.favorite} label={t('routeDetail.legendFavorite')} /> : null}
+                  {(stableLegend || (showIntermediateStops && stops.length > 2)) ? <LegendDot color={MAP_MARKER_COLORS.stop} label={t('routeDetail.mapStop')} /> : null}
+                  {(stableLegend || visiblePois.length > 0) ? <LegendDot color={MAP_MARKER_COLORS.poi} label={t('routeDetail.legendOrientationPoint')} /> : null}
+                  <LegendLine color={MAP_MARKER_COLORS.line} label={t('routeDetail.legendLine', { code: lineCode })} />
+                </>
+              )}
+            </View>
           ) : null}
         </View>
 
@@ -846,6 +859,15 @@ export function RouteMap({
   );
 }
 
+function LegendLine({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={styles.legendRow}>
+      <View style={[styles.legendLine, { backgroundColor: color }]} />
+      <AccessibleText variant="caption" weight="bold" style={styles.legendText}>{label}</AccessibleText>
+    </View>
+  );
+}
+
 function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <View style={styles.legendRow}>
@@ -925,6 +947,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     gap: 3,
   },
+  legendHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 36 },
+  legendItems: { gap: 4, paddingTop: 4 },
   legendRow: {
     flexDirection: 'row',
     alignItems: 'center',

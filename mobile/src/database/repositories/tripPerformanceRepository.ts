@@ -36,7 +36,10 @@ export const tripPerformanceRepository = {
     });
   },
 
-  async getReport(): Promise<TripPerformanceReport> {
+  async getReport(referenceDate: Date = new Date()): Promise<TripPerformanceReport> {
+    const monthStart = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1, 0, 0, 0, 0).toISOString();
+    const nextMonth = new Date(referenceDate.getFullYear(), referenceDate.getMonth() + 1, 1, 0, 0, 0, 0).toISOString();
+
     return withDatabase(async (db) => {
       const row = await db.getFirstAsync<{
         trip_count: number | null;
@@ -45,13 +48,21 @@ export const tripPerformanceRepository = {
         `SELECT
            COUNT(*) AS trip_count,
            AVG(duration_minutes) AS average_duration
-         FROM trip_performance`,
+         FROM trip_performance
+         WHERE recorded_at >= ? AND recorded_at < ?`,
+        [monthStart, nextMonth],
       );
 
       return {
         tripCount: Number(row?.trip_count ?? 0),
         averageDurationMinutes: Math.round(Number(row?.average_duration ?? 0)),
       };
+    });
+  },
+
+  async clear(): Promise<void> {
+    await withDatabase(async (db) => {
+      await db.runAsync('DELETE FROM trip_performance');
     });
   },
 };

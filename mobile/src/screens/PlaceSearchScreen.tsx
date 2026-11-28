@@ -111,7 +111,9 @@ export function PlaceSearchScreen({ navigation, route }: Props) {
               </View>
               <View style={styles.micWrap}>
                 <MicrophoneButton
+                  compact
                   autoStart={Boolean(route.params.autoStartVoice)}
+                  autoStopOnFinal={Boolean(route.params.autoStartVoice)}
                   onTranscript={(text) => {
                     setQuery(text);
                     void search.searchAddress(text);

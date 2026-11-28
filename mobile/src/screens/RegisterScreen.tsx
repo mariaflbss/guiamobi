@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { playClickSound } from '../services/feedback/clickService';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
@@ -33,18 +33,15 @@ export function RegisterScreen({ navigation }: Props) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [termsVisible, setTermsVisible] = useState(false);
 
   function fail(message: string) {
     setErrorMessage(message);
     announce(message, { haptic: 'error' });
   }
 
-  // Mostra o texto real da Política de Privacidade (mesmo conteúdo exibido
-  // em Ajuda após o login). Antes do cadastro o usuário ainda não tem
-  // sessão, então usamos um diálogo do sistema em vez de navegar para uma
-  // tela da área autenticada.
   function openPrivacyPolicy() {
-    navigation.navigate('PrivacyPolicy');
+    setTermsVisible(true);
   }
 
   function validate(): boolean {
@@ -141,6 +138,44 @@ export function RegisterScreen({ navigation }: Props) {
           </AccessibleText>
         </Pressable>
       </ScreenContainer>
+
+      <Modal
+        visible={termsVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setTermsVisible(false)}
+        accessibilityViewIsModal
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+            <ScrollView contentContainerStyle={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <AccessibleText variant="heading" weight="extrabold">
+                  Termos de Uso e Política de Privacidade
+                </AccessibleText>
+                <Pressable
+                  onPress={() => setTermsVisible(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Fechar termos"
+                  style={styles.closeButton}
+                >
+                  <AccessibleText variant="button" weight="bold" color={theme.colors.primary}>×</AccessibleText>
+                </Pressable>
+              </View>
+
+              <AccessibleText variant="body" color={theme.colors.textSecondary} style={styles.modalText}>
+                {t('help.faq.privacyPolicy.a')}
+              </AccessibleText>
+
+              <AccessibleButton
+                label="Fechar"
+                variant="secondary"
+                onPress={() => setTermsVisible(false)}
+              />
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -148,4 +183,10 @@ export function RegisterScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   terms: { marginTop: 16, textAlign: 'center' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,27,51,0.50)', justifyContent: 'center', padding: 16 },
+  modalCard: { width: '100%', maxHeight: '82%', borderRadius: 22, borderWidth: 1, overflow: 'hidden' },
+  modalContent: { padding: 20, gap: 14 },
+  modalHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  closeButton: { marginLeft: 'auto', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  modalText: { lineHeight: 26 },
 });

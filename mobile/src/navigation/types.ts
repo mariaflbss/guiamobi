@@ -36,6 +36,7 @@ export interface RouteDetailParams {
   durationMinutes?: number;
   stopsCount?: number;
   nextDeparture?: string | null;
+  originLabel?: string;
   destinationLabel?: string;
   originLatitude?: number;
   originLongitude?: number;
@@ -48,6 +49,7 @@ export interface RouteDetailParams {
 }
 
 export interface TripSummary {
+  originLabel: string;
   lineCode: string;
   lineName: string;
   destinationLabel: string;
@@ -82,5 +84,6 @@ export type AppStackParamList = {
   Tutorial: { firstAccess?: boolean } | undefined;
   Notifications: undefined;
   ScheduleTrip: undefined;
+  ScheduledTrips: undefined;
   FutureTripSimulation: undefined;
 };

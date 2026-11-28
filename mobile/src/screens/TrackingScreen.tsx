@@ -292,10 +292,10 @@ export function TrackingScreen({ route, navigation }: Props) {
     destinationIndex - boardingIndex,
   );
 
-  const SIMULATION_MS_PER_STOP = 6_000;
+  const SIMULATION_MS_PER_STOP = 12_000;
   const POI_SPEECH_PAUSE_MS = 5_000;
-  const MIN_SIMULATION_DURATION_MS = 60_000;
-  const MAX_SIMULATION_DURATION_MS = 90_000;
+  const MIN_SIMULATION_DURATION_MS = 120_000;
+  const MAX_SIMULATION_DURATION_MS = 180_000;
 
   const totalDurationMs = Math.min(
     MAX_SIMULATION_DURATION_MS,
@@ -341,6 +341,7 @@ export function TrackingScreen({ route, navigation }: Props) {
     setSimulationProgress(0);
     setTraveledPath([]);
     lastTraveledPointRef.current = null;
+    poiInsideRef.current.clear();
     passedIndexRef.current = boardingIndex;
     alertedRef.current = false;
     arrivedRef.current = false;
@@ -1550,6 +1551,7 @@ export function TrackingScreen({ route, navigation }: Props) {
             p.destinationLabel ??
             destName,
           trip: {
+            originLabel: p.originLabel ?? 'Sua localização atual',
             lineCode:
               p.lineCode,
             lineName:
@@ -1871,6 +1873,7 @@ export function TrackingScreen({ route, navigation }: Props) {
               )}
               showIntermediateStops
               stableLegend
+              legendVariant="tracking"
             />
           </View>
         ) : null}

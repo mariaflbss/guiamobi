@@ -18,9 +18,11 @@ export interface ScheduledTrip extends ScheduledTripInput {
   reminderNotificationId: string | null;
   radiusMeters: number;
   createdAt: string;
+  proximityAlertedAt: string | null;
 }
 
-const STORAGE_KEY = 'guiamobi.scheduledTrip';
+const STORAGE_KEY = 'guiamobi.scheduledTrips';
+const LEGACY_STORAGE_KEY = 'guiamobi.scheduledTrip';
 export const SCHEDULE_GEOFENCE_TASK = 'guiamobi-scheduled-trip-geofence';
 const GEOFENCE_RADIUS_METERS = 300;
 const ALERT_WINDOW_BEFORE_MS = 30 * 60 * 1000;
@@ -30,6 +32,53 @@ const REMINDER_BEFORE_MS = 15 * 60 * 1000;
 interface GeofenceTaskData {
   eventType?: Location.GeofencingEventType;
   region?: Location.LocationRegion;
+}
+
+async function getStoredTrips(): Promise<ScheduledTrip[]> {
+  const current = await secureStorageService.getObject<ScheduledTrip[]>(STORAGE_KEY);
+  if (Array.isArray(current)) {
+    return current.map((item) => ({ ...item, proximityAlertedAt: item.proximityAlertedAt ?? null }));
+  }
+
+  const legacy = await secureStorageService.getObject<ScheduledTrip & { proximityAlertedAt?: string | null }>(LEGACY_STORAGE_KEY);
+  if (!legacy) return [];
+
+  const migrated: ScheduledTrip = { ...legacy, proximityAlertedAt: legacy.proximityAlertedAt ?? null };
+  await secureStorageService.setObject(STORAGE_KEY, [migrated]);
+  await secureStorageService.removeItem(LEGACY_STORAGE_KEY);
+  return [migrated];
+}
+
+async function setStoredTrips(trips: ScheduledTrip[]): Promise<void> {
+  if (trips.length === 0) {
+    await secureStorageService.removeItem(STORAGE_KEY);
+    return;
+  }
+  await secureStorageService.setObject(STORAGE_KEY, trips);
+}
+
+async function syncGeofences(trips: ScheduledTrip[]): Promise<void> {
+  try {
+    if (await Location.hasStartedGeofencingAsync(SCHEDULE_GEOFENCE_TASK)) {
+      await Location.stopGeofencingAsync(SCHEDULE_GEOFENCE_TASK);
+    }
+  } catch {
+    // Continua tentando configurar a lista atual.
+  }
+
+  if (trips.length === 0) return;
+
+  await Location.startGeofencingAsync(
+    SCHEDULE_GEOFENCE_TASK,
+    trips.map((trip) => ({
+      identifier: trip.id,
+      latitude: trip.latitude,
+      longitude: trip.longitude,
+      radius: trip.radiusMeters,
+      notifyOnEnter: true,
+      notifyOnExit: false,
+    })),
+  );
 }
 
 /**
@@ -42,9 +91,15 @@ TaskManager.defineTask(SCHEDULE_GEOFENCE_TASK, async ({ data, error }) => {
 
   const taskData = (data ?? {}) as GeofenceTaskData;
   if (taskData.eventType !== Location.GeofencingEventType.Enter) return;
+  const scheduleId = taskData.region?.identifier;
+  if (!scheduleId) return;
 
-  const scheduled = await secureStorageService.getObject<ScheduledTrip>(STORAGE_KEY);
-  if (!scheduled || taskData.region?.identifier !== scheduled.id) return;
+  const scheduledTrips = await getStoredTrips();
+  const index = scheduledTrips.findIndex((item) => item.id === scheduleId);
+  if (index < 0) return;
+
+  const scheduled = scheduledTrips[index];
+  if (scheduled.proximityAlertedAt) return;
 
   const startsAt = new Date(scheduled.startsAt).getTime();
   const now = Date.now();
@@ -62,7 +117,9 @@ TaskManager.defineTask(SCHEDULE_GEOFENCE_TASK, async ({ data, error }) => {
       },
       trigger: null,
     });
-    await Location.stopGeofencingAsync(SCHEDULE_GEOFENCE_TASK);
+
+    scheduledTrips[index] = { ...scheduled, proximityAlertedAt: new Date().toISOString() };
+    await setStoredTrips(scheduledTrips);
   } catch {
     // A falha do aviso não altera a agenda salva.
   }
@@ -73,19 +130,13 @@ async function requestCalendarAccess(): Promise<void> {
   if (current.granted) return;
 
   const result = await Calendar.requestCalendarPermissionsAsync();
-  if (!result.granted) {
-    throw new Error('Permissão do calendário negada.');
-  }
+  if (!result.granted) throw new Error('Permissão do calendário negada.');
 }
 
 async function getWritableCalendarId(): Promise<string> {
   const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
   const writable = calendars.find((calendar) => calendar.allowsModifications);
-
-  if (!writable) {
-    throw new Error('Nenhum calendário disponível para criar o evento.');
-  }
-
+  if (!writable) throw new Error('Nenhum calendário disponível para criar o evento.');
   return writable.id;
 }
 
@@ -93,9 +144,7 @@ async function requestLocationAccess(): Promise<void> {
   const foreground = await Location.getForegroundPermissionsAsync();
   if (!foreground.granted) {
     const result = await Location.requestForegroundPermissionsAsync();
-    if (!result.granted) {
-      throw new Error('Permissão de localização negada.');
-    }
+    if (!result.granted) throw new Error('Permissão de localização negada.');
   }
 
   const background = await Location.getBackgroundPermissionsAsync();
@@ -107,35 +156,22 @@ async function requestLocationAccess(): Promise<void> {
   }
 }
 
-async function cancelPreviousSchedule(): Promise<void> {
-  const previous = await secureStorageService.getObject<ScheduledTrip>(STORAGE_KEY);
-  if (!previous) return;
-
+async function cancelOneTrip(trip: ScheduledTrip): Promise<void> {
   const Notifications = getNotificationsModule();
 
-  if (Notifications && previous.reminderNotificationId) {
+  if (Notifications && trip.reminderNotificationId) {
     try {
-      await Notifications.cancelScheduledNotificationAsync(previous.reminderNotificationId);
+      await Notifications.cancelScheduledNotificationAsync(trip.reminderNotificationId);
     } catch {
       // O lembrete pode já ter sido entregue/cancelado.
     }
   }
 
   try {
-    await Calendar.deleteEventAsync(previous.calendarEventId);
+    await Calendar.deleteEventAsync(trip.calendarEventId);
   } catch {
     // O usuário pode ter removido o evento diretamente no calendário.
   }
-
-  try {
-    if (await Location.hasStartedGeofencingAsync(SCHEDULE_GEOFENCE_TASK)) {
-      await Location.stopGeofencingAsync(SCHEDULE_GEOFENCE_TASK);
-    }
-  } catch {
-    // Não impede a substituição da agenda local.
-  }
-
-  await secureStorageService.removeItem(STORAGE_KEY);
 }
 
 async function scheduleReminder(startsAt: Date, destination: string): Promise<string | null> {
@@ -165,8 +201,14 @@ async function scheduleReminder(startsAt: Date, destination: string): Promise<st
 export const scheduleService = {
   radiusMeters: GEOFENCE_RADIUS_METERS,
 
+  async list(): Promise<ScheduledTrip[]> {
+    const trips = await getStoredTrips();
+    return trips.sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+  },
+
   async get(): Promise<ScheduledTrip | null> {
-    return secureStorageService.getObject<ScheduledTrip>(STORAGE_KEY);
+    const trips = await getStoredTrips();
+    return trips[0] ?? null;
   },
 
   async create(input: ScheduledTripInput): Promise<ScheduledTrip> {
@@ -185,13 +227,10 @@ export const scheduleService = {
     const permission = await Notifications.getPermissionsAsync();
     if (!permission.granted) {
       const requested = await Notifications.requestPermissionsAsync();
-      if (!requested.granted) {
-        throw new Error('Permissão de notificações negada.');
-      }
+      if (!requested.granted) throw new Error('Permissão de notificações negada.');
     }
 
     await requestLocationAccess();
-    await cancelPreviousSchedule();
 
     const calendarId = await getWritableCalendarId();
     const calendarEventId = await Calendar.createEventAsync(calendarId, {
@@ -206,8 +245,7 @@ export const scheduleService = {
         `Ponto de encontro: ${input.meetingPointLabel}`,
     });
 
-    const id = `trip-${Date.now()}`;
-
+    const id = `trip-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const scheduled: ScheduledTrip = {
       ...input,
       id,
@@ -215,29 +253,22 @@ export const scheduleService = {
       reminderNotificationId: null,
       radiusMeters: GEOFENCE_RADIUS_METERS,
       createdAt: new Date().toISOString(),
+      proximityAlertedAt: null,
     };
 
     scheduled.reminderNotificationId = await scheduleReminder(startsAt, input.destination);
 
-    await secureStorageService.setObject(STORAGE_KEY, scheduled);
+    const currentTrips = await getStoredTrips();
+    const nextTrips = [...currentTrips, scheduled];
 
     try {
-      await Location.startGeofencingAsync(SCHEDULE_GEOFENCE_TASK, [
-        {
-          identifier: id,
-          latitude: input.latitude,
-          longitude: input.longitude,
-          radius: GEOFENCE_RADIUS_METERS,
-          notifyOnEnter: true,
-          notifyOnExit: false,
-        },
-      ]);
+      await setStoredTrips(nextTrips);
+      await syncGeofences(nextTrips);
     } catch (error) {
-      await secureStorageService.removeItem(STORAGE_KEY);
+      await setStoredTrips(currentTrips);
       if (scheduled.reminderNotificationId) {
-        const Notifications = getNotificationsModule();
         try {
-          await Notifications?.cancelScheduledNotificationAsync(scheduled.reminderNotificationId);
+          await Notifications.cancelScheduledNotificationAsync(scheduled.reminderNotificationId);
         } catch {
           // Ignorado.
         }
@@ -254,11 +285,25 @@ export const scheduleService = {
       );
     }
 
-    await secureStorageService.setObject(STORAGE_KEY, scheduled);
     return scheduled;
   },
 
-  async cancel(): Promise<void> {
-    await cancelPreviousSchedule();
+  async cancel(id?: string): Promise<void> {
+    const currentTrips = await getStoredTrips();
+
+    if (!id) {
+      for (const trip of currentTrips) await cancelOneTrip(trip);
+      await setStoredTrips([]);
+      await syncGeofences([]);
+      return;
+    }
+
+    const trip = currentTrips.find((item) => item.id === id);
+    if (!trip) return;
+
+    await cancelOneTrip(trip);
+    const nextTrips = currentTrips.filter((item) => item.id !== id);
+    await setStoredTrips(nextTrips);
+    await syncGeofences(nextTrips);
   },
 };

@@ -415,7 +415,8 @@
     "removeOffline": "Quitar ruta del uso sin conexión",
     "offlineSaveError": "No se pudo guardar la ruta para usarla sin conexión.",
     "offlineSaved": "Datos del mapa de la ruta e información cargada guardados para uso sin conexión.",
-    "offlineMapSaveFailed": "La ruta se guardó, pero no fue posible descargar el mapa sin conexión ahora."
+    "offlineMapSaveFailed": "La ruta se guardó, pero no fue posible descargar el mapa sin conexión ahora.",
+    "legendOrientationPoint": "Punto de orientación"
   },
   "tracking": {
     "title": "Viaje en curso - Línea {{code}}",

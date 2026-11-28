@@ -24,7 +24,7 @@ export interface PoiItem {
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 300;
-const REQUEST_TIMEOUT_MS = 6000;
+const REQUEST_TIMEOUT_MS = 10000;
 const MIN_INTERVAL_MS = 300;
 
 const cache = new Map<string, { expiresAt: number; items: PoiItem[] }>();

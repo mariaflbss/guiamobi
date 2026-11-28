@@ -830,6 +830,7 @@ export function RouteDetailScreen({ route, navigation }: Props) {
                   'routeDetail.mapLabel',
                   { code: p.lineCode },
                 )}
+                legendVariant="route"
               />
             </View>
           </View>
