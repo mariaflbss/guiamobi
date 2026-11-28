@@ -14,6 +14,7 @@ import { playClickSound } from '../services/feedback/clickService';
 interface MicrophoneButtonProps {
   onPress?: () => void;
   onTranscript?: (text: string) => void;
+  onFinalTranscript?: (text: string) => void;
   onAudioUri?: (uri: string) => void;
   autoStart?: boolean;
   /** Em buscas de destino, encerra após a primeira transcrição final. */
@@ -44,6 +45,7 @@ function joinTranscript(...parts: string[]): string {
 export function MicrophoneButton({
   onPress,
   onTranscript,
+  onFinalTranscript,
   onAudioUri,
   autoStart = false,
   autoStopOnFinal = false,
@@ -57,6 +59,34 @@ export function MicrophoneButton({
   const finalTranscriptRef = useRef('');
   const interimTranscriptRef = useRef('');
   const c = theme.colors;
+  const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const speechDetectedRef = useRef(false);
+  const silenceTimedOutRef = useRef(false);
+
+  function clearSilenceTimer() {
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+  }
+
+  function armInitialSpeechTimer() {
+    clearSilenceTimer();
+    silenceTimerRef.current = setTimeout(() => {
+      if (speechDetectedRef.current || stoppingRef.current) return;
+      silenceTimedOutRef.current = true;
+      stoppingRef.current = true;
+      setRecognizing(false);
+      const message = 'Não ouvi nada. Tente falar novamente.';
+      setErrorMessage(message);
+      try {
+        ExpoSpeechRecognitionModule.stop();
+      } catch {
+        stoppingRef.current = false;
+      }
+      announce(message, { haptic: 'warning' });
+    }, 5000);
+  }
 
   function publishTranscript(interim = '') {
     const full = joinTranscript(finalTranscriptRef.current, interim);
@@ -65,11 +95,15 @@ export function MicrophoneButton({
 
   useSpeechRecognitionEvent('start', () => {
     stoppingRef.current = false;
+    silenceTimedOutRef.current = false;
+    speechDetectedRef.current = false;
     setRecognizing(true);
     setErrorMessage(null);
+    armInitialSpeechTimer();
   });
 
   useSpeechRecognitionEvent('end', () => {
+    clearSilenceTimer();
     setRecognizing(false);
     publishTranscript(interimTranscriptRef.current);
     interimTranscriptRef.current = '';
@@ -80,10 +114,14 @@ export function MicrophoneButton({
     const transcript = event.results?.[0]?.transcript?.trim();
     if (!transcript) return;
 
+    speechDetectedRef.current = true;
+    clearSilenceTimer();
+
     if (event.isFinal) {
       finalTranscriptRef.current = joinTranscript(finalTranscriptRef.current, transcript);
       interimTranscriptRef.current = '';
       publishTranscript();
+      onFinalTranscript?.(finalTranscriptRef.current);
 
       if (autoStopOnFinal) {
         stoppingRef.current = true;
@@ -105,7 +143,8 @@ export function MicrophoneButton({
   });
 
   useSpeechRecognitionEvent('error', (event) => {
-    if (stoppingRef.current) return;
+    clearSilenceTimer();
+    if (stoppingRef.current && !silenceTimedOutRef.current) return;
 
     setRecognizing(false);
     const message =
@@ -141,7 +180,9 @@ export function MicrophoneButton({
         return;
       }
 
-      announce('Fale agora. Você pode falar com calma.', { haptic: 'light' });
+      if (!compact) {
+        announce('Fale agora. Você pode falar com calma.', { haptic: 'light' });
+      }
 
       ExpoSpeechRecognitionModule.start({
         lang: 'pt-BR',
@@ -150,8 +191,8 @@ export function MicrophoneButton({
         continuous: true,
         requiresOnDeviceRecognition: false,
         androidIntentOptions: {
-          EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 30000,
-          EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS: 30000,
+          EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 5000,
+          EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS: 5000,
         },
         contextualStrings: [
           'GuiaMobi',
@@ -174,6 +215,7 @@ export function MicrophoneButton({
   }
 
   function stopRecognition() {
+    clearSilenceTimer();
     stoppingRef.current = true;
     publishTranscript(interimTranscriptRef.current);
     try {
@@ -193,6 +235,10 @@ export function MicrophoneButton({
       void startRecognition();
     }
   }
+
+  useEffect(() => {
+    return () => clearSilenceTimer();
+  }, []);
 
   useEffect(() => {
     if (!autoStart || autoStartedRef.current) return;

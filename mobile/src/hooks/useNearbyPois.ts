@@ -39,7 +39,9 @@ function loadCell(key: string, center: Coordinates): { promise: Promise<PoiItem[
     const promise: Promise<PoiItem[]> = poiService.nearby(center, QUERY_RADIUS_METERS, POI_CATEGORIES, controller.signal).then((response) => {
       // Garantia extra: nunca expõe categorias fora da lista, mesmo que a API devolva mais.
       const result = response.filter((poi) => isSupportedPoiCategory(poi.category));
-      remember(key, result);
+      // Resultado vazio pode ser uma falha transitória do Overpass/API. Não
+      // congelamos a célula com [] no cache; a chamada seguinte poderá tentar novamente.
+      if (result.length > 0) remember(key, result);
       return result;
     }).finally(() => {
       if (clientPending.get(key)?.promise === promise) clientPending.delete(key);
@@ -88,7 +90,17 @@ export function useNearbyPois(center: Coordinates | null | undefined, enabled = 
       release = loaded.release;
       loaded.promise
         .then((result) => {
-          if (!cancelled) setItems(result);
+          if (cancelled) return;
+          if (result.length > 0) {
+            setItems(result);
+            return;
+          }
+          // Não achou nenhum POI nesta tentativa. Tenta novamente nesta mesma
+          // célula antes de desistir, porque o serviço público pode responder vazio
+          // durante uma oscilação.
+          if (n < MAX_ATTEMPTS) {
+            timer = setTimeout(() => attempt(n + 1), 1800 * n);
+          }
         })
         .catch(() => {
           // Não apaga os POIs anteriores só porque uma consulta transitória

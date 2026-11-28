@@ -85,5 +85,7 @@ export type AppStackParamList = {
   Notifications: undefined;
   ScheduleTrip: undefined;
   ScheduledTrips: undefined;
+  CompletedTrips: undefined;
+  ConsultedTrips: undefined;
   FutureTripSimulation: undefined;
 };

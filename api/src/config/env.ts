@@ -31,8 +31,8 @@ const envSchema = z.object({
   // User-Agent que identifique a aplicação e um contato; para uso intenso,
   // troque a URL por uma instância própria ou por um provedor comercial.
   GEOCODING_BASE_URL: z.string().optional().default('https://nominatim.openstreetmap.org'),
-  GEOCODING_CONTACT: z.string().optional().default(''),
-  OVERPASS_URL: z.string().optional().default('https://ovp.dresel.systems/api-sa/interpreter'),
+  GEOCODING_CONTACT: z.string().optional().default('guiamobiacessivel@gmail.com'),
+  OVERPASS_URL: z.string().optional().default('https://overpass-api.de/api/interpreter'),
   OVERPASS_FALLBACK_URLS: z
     .string()
     .optional()

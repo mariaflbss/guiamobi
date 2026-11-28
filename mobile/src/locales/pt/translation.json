@@ -186,7 +186,8 @@
     "problemReported": "Problema relatado",
     "noProblem": "Nenhum problema relatado.",
     "photoLabel": "Foto anexada",
-    "transcriptionLabel": "Transcrição do microfone"
+    "transcriptionLabel": "Transcrição do microfone",
+    "consultedSubtitle": "Consultas recentes de rotas"
   },
   "settings": {
     "title": "Configurações",
@@ -755,7 +756,15 @@
     "cancelledAnnounce": "Agendamento cancelado.",
     "cancelError": "Não foi possível cancelar o agendamento.",
     "alertRuleTitle": "Regra do alerta por proximidade",
-    "alertRule": "O GuiaMobi monitora um raio de {{radius}} metros do ponto de encontro e avisa quando você entra nessa área entre 30 minutos antes e 2 horas depois do horário agendado."
+    "alertRule": "O GuiaMobi monitora um raio de {{radius}} metros do ponto de encontro e avisa quando você entra nessa área entre 30 minutos antes e 2 horas depois do horário agendado.",
+    "savedTripsTitle": "Viagens salvas",
+    "savedTripsCount_one": "1 viagem agendada",
+    "savedTripsCount_other": "{{count}} viagens agendadas",
+    "noSavedTrips": "Nenhuma viagem agendada.",
+    "viewScheduledTrips": "Ver viagens agendadas",
+    "scheduledTripsTitle": "Viagens agendadas",
+    "scheduledTripsSubtitle": "Veja destino, data, horário e ponto de encontro das suas viagens.",
+    "deleteScheduledTrip": "Excluir viagem agendada"
   },
   "simulation": {
     "title": "Simular viagem futura",

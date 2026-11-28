@@ -116,6 +116,9 @@ export function PlaceSearchScreen({ navigation, route }: Props) {
                   autoStopOnFinal={Boolean(route.params.autoStartVoice)}
                   onTranscript={(text) => {
                     setQuery(text);
+                  }}
+                  onFinalTranscript={(text) => {
+                    setQuery(text);
                     void search.searchAddress(text);
                   }}
                 />

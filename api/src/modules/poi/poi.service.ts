@@ -24,7 +24,7 @@ export interface PoiItem {
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 300;
-const REQUEST_TIMEOUT_MS = 10000;
+const REQUEST_TIMEOUT_MS = 12000;
 const MIN_INTERVAL_MS = 300;
 
 const cache = new Map<string, { expiresAt: number; items: PoiItem[] }>();
@@ -114,6 +114,9 @@ export const poiService = {
     console.info(`[POI] iniciando consulta ${key}.`);
     const queueStartedAt = Date.now();
     const endpoints = Array.from(new Set([
+      // Mantém um endpoint público estável como primeira tentativa mesmo quando
+      // o Render ainda estiver com OVERPASS_URL de uma configuração antiga.
+      'https://overpass-api.de/api/interpreter',
       env.OVERPASS_URL,
       ...env.OVERPASS_FALLBACK_URLS.split(',').map((url) => url.trim()).filter(Boolean),
     ]));
@@ -189,7 +192,9 @@ export const poiService = {
       const oldest = cache.keys().next().value;
       if (oldest !== undefined) cache.delete(oldest);
     }
-    cache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, items });
+    if (items.length > 0) {
+      cache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, items });
+    }
     console.info(`[POI] consulta ${key} concluída em ${Date.now() - requestStartedAt}ms (${items.length} item(ns)).`);
 
     return items;

@@ -166,7 +166,8 @@
     "performanceSubtitle": "Resumen agregado de los viajes completados en este dispositivo.",
     "performanceTrips": "Viajes completados: {{count}}",
     "performanceAverage": "Tiempo medio: {{minutes}} min",
-    "performancePrivacy": "Los datos se muestran de forma agregada, sin nombre, correo electrónico ni ubicación."
+    "performancePrivacy": "Los datos se muestran de forma agregada, sin nombre, correo electrónico ni ubicación.",
+    "consultedSubtitle": "Búsquedas recientes de rutas"
   },
   "settings": {
     "title": "Configuración",
@@ -735,7 +736,15 @@
     "cancelledAnnounce": "Programación cancelada.",
     "cancelError": "No fue posible cancelar la programación.",
     "alertRuleTitle": "Regla de alerta por proximidad",
-    "alertRule": "GuiaMobi supervisa un radio de {{radius}} metros alrededor del punto de encuentro y avisa cuando entras en esa zona desde 30 minutos antes hasta 2 horas después de la hora programada."
+    "alertRule": "GuiaMobi supervisa un radio de {{radius}} metros alrededor del punto de encuentro y avisa cuando entras en esa zona desde 30 minutos antes hasta 2 horas después de la hora programada.",
+    "savedTripsTitle": "Viajes guardados",
+    "savedTripsCount_one": "1 viaje programado",
+    "savedTripsCount_other": "{{count}} viajes programados",
+    "noSavedTrips": "No hay viajes programados.",
+    "viewScheduledTrips": "Ver viajes programados",
+    "scheduledTripsTitle": "Viajes programados",
+    "scheduledTripsSubtitle": "Consulta destino, fecha, hora y punto de encuentro de tus viajes.",
+    "deleteScheduledTrip": "Eliminar viaje programado"
   },
   "simulation": {
     "title": "Simular viaje futuro",

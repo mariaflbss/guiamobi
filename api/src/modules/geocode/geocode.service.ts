@@ -38,7 +38,7 @@ interface NominatimItem {
 const MIN_INTERVAL_MS = 1100;
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 500;
-const REQUEST_TIMEOUT_MS = 6000;
+const REQUEST_TIMEOUT_MS = 15000;
 const USER_LIMIT_PER_MINUTE = 15;
 // left, top, right, bottom (lon/lat) - município de São José dos Campos/SP,
 // com uma margem pequena. O GuiaMobi trata do transporte municipal de SJC,
@@ -138,18 +138,39 @@ export const geocodeService = {
       const queueStartedAt = Date.now();
       const items = await enqueue(async () => {
         console.info(`[Geocode] '${key}' entrou na execução após ${Date.now() - queueStartedAt}ms.`);
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-        try {
-          const response = await fetch(`${env.GEOCODING_BASE_URL}/search?${params.toString()}`, {
-            headers: { 'User-Agent': userAgent, Accept: 'application/json' },
-            signal: controller.signal,
-          });
-          if (!response.ok) throw new Error(`geocoding status ${response.status}`);
-          return (await response.json()) as NominatimItem[];
-        } finally {
-          clearTimeout(timer);
+
+        async function fetchNominatim(searchParams: URLSearchParams): Promise<NominatimItem[]> {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+          try {
+            const response = await fetch(`${env.GEOCODING_BASE_URL}/search?${searchParams.toString()}`, {
+              headers: {
+                'User-Agent': userAgent,
+                Accept: 'application/json',
+              },
+              signal: controller.signal,
+            });
+            if (!response.ok) throw new Error(`geocoding status ${response.status}`);
+            return (await response.json()) as NominatimItem[];
+          } finally {
+            clearTimeout(timer);
+          }
         }
+
+        const first = await fetchNominatim(params);
+        if (first.length > 0) return first;
+
+        // Mantém o intervalo mínimo entre duas consultas ao serviço público.
+        await new Promise((resolve) => setTimeout(resolve, MIN_INTERVAL_MS));
+        lastRequestAt = Date.now();
+
+        // Evita que uma pequena diferença nos limites cartográficos do OSM
+        // deixe a busca totalmente vazia. Primeiro tentamos SJC; só quando
+        // não há nenhum resultado abrimos a consulta e deixamos a tela escolher.
+        const fallbackParams = new URLSearchParams(params);
+        fallbackParams.delete('bounded');
+        fallbackParams.delete('viewbox');
+        return fetchNominatim(fallbackParams);
       }).catch((error) => {
         console.error('Falha na busca de endereços:', error);
         throw new AppError('O serviço de busca de endereços está indisponível agora. Tente novamente em instantes.', 502);

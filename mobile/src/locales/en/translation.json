@@ -166,7 +166,8 @@
     "performanceSubtitle": "Aggregated summary of completed trips on this device.",
     "performanceTrips": "Completed trips: {{count}}",
     "performanceAverage": "Average time: {{minutes}} min",
-    "performancePrivacy": "Report data is shown in aggregate, without name, email, or location."
+    "performancePrivacy": "Report data is shown in aggregate, without name, email, or location.",
+    "consultedSubtitle": "Recent route searches"
   },
   "settings": {
     "title": "Settings",
@@ -735,7 +736,15 @@
     "cancelledAnnounce": "Schedule cancelled.",
     "cancelError": "Could not cancel the schedule.",
     "alertRuleTitle": "Proximity alert rule",
-    "alertRule": "GuiaMobi monitors a {{radius}} meter radius around the meeting point and alerts you when you enter it from 30 minutes before until 2 hours after the scheduled time."
+    "alertRule": "GuiaMobi monitors a {{radius}} meter radius around the meeting point and alerts you when you enter it from 30 minutes before until 2 hours after the scheduled time.",
+    "savedTripsTitle": "Saved trips",
+    "savedTripsCount_one": "1 scheduled trip",
+    "savedTripsCount_other": "{{count}} scheduled trips",
+    "noSavedTrips": "No scheduled trips.",
+    "viewScheduledTrips": "View scheduled trips",
+    "scheduledTripsTitle": "Scheduled trips",
+    "scheduledTripsSubtitle": "See destination, date, time, and meeting point for your trips.",
+    "deleteScheduledTrip": "Delete scheduled trip"
   },
   "simulation": {
     "title": "Simulate future trip",
