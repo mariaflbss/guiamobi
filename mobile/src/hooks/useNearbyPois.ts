@@ -4,18 +4,18 @@ import { Coordinates } from '../types/location';
 import { isSupportedPoiCategory } from '../utils/poiProximity';
 
 /**
- * Pontos de referência reais próximos a um ponto (US09). Mantém apenas
- * as categorias definidas para orientação: hospital, farmácia, banco e praça.
- * A posição é arredondada para reaproveitar cache sem consultar a
- * fonte pública a cada pequena variação do GPS.
+ * Pontos de referÃªncia reais prÃ³ximos a um ponto (US09). MantÃ©m apenas
+ * as categorias definidas para orientaÃ§Ã£o: hospital, farmÃ¡cia, banco e praÃ§a.
+ * A posiÃ§Ã£o Ã© arredondada para reaproveitar cache sem consultar a
+ * fonte pÃºblica a cada pequena variaÃ§Ã£o do GPS.
  */
 const POI_CATEGORIES: PoiItem['category'][] = ['hospital', 'pharmacy', 'bank', 'square'];
 const clientCache = new Map<string, PoiItem[]>();
 const clientPending = new Map<string, { promise: Promise<PoiItem[]>; controller: AbortController; refs: number }>();
 const MAX_CLIENT_CACHE = 60;
 const POI_CELL_DEGREES = 0.01;
-// A consulta é feita no CENTRO da célula com folga sobre o raio de 1 km (meia
-// diagonal da célula ~160 m). Assim qualquer posição dentro da célula tem
+// A consulta Ã© feita no CENTRO da cÃ©lula com folga sobre o raio de 1 km (meia
+// diagonal da cÃ©lula ~160 m). Assim qualquer posiÃ§Ã£o dentro da cÃ©lula tem
 // cobertura local mais enxuta e reduz a quantidade de dados consultados.
 const QUERY_RADIUS_METERS = 1_500;
 const MAX_ATTEMPTS = 2;
@@ -37,10 +37,10 @@ function loadCell(key: string, center: Coordinates): { promise: Promise<PoiItem[
   if (!entry) {
     const controller = new AbortController();
     const promise: Promise<PoiItem[]> = poiService.nearby(center, QUERY_RADIUS_METERS, POI_CATEGORIES, controller.signal).then((response) => {
-      // Garantia extra: nunca expõe categorias fora da lista, mesmo que a API devolva mais.
+      // Garantia extra: nunca expÃµe categorias fora da lista, mesmo que a API devolva mais.
       const result = response.filter((poi) => isSupportedPoiCategory(poi.category));
-      // Resultado vazio pode ser uma falha transitória do Overpass/API. Não
-      // congelamos a célula com [] no cache; a chamada seguinte poderá tentar novamente.
+      // Resultado vazio pode ser uma falha transitÃ³ria do Overpass/API. NÃ£o
+      // congelamos a cÃ©lula com [] no cache; a chamada seguinte poderÃ¡ tentar novamente.
       if (result.length > 0) remember(key, result);
       return result;
     }).finally(() => {
@@ -52,11 +52,11 @@ function loadCell(key: string, center: Coordinates): { promise: Promise<PoiItem[
   entry.refs += 1;
   const current = entry;
   let released = false;
-  // A consulta de orientação é relativamente pesada (Overpass). Se o GPS
-  // cruzar a célula enquanto a resposta ainda está chegando, mantemos a
-  // requisição em voo para que ela possa preencher o cache e ser exibida assim
-  // que chegar. O resultado continua protegido pelo `cancelled` do hook, então
-  // uma tela que saiu não recebe atualização tardia.
+  // A consulta de orientaÃ§Ã£o Ã© relativamente pesada (Overpass). Se o GPS
+  // cruzar a cÃ©lula enquanto a resposta ainda estÃ¡ chegando, mantemos a
+  // requisiÃ§Ã£o em voo para que ela possa preencher o cache e ser exibida assim
+  // que chegar. O resultado continua protegido pelo `cancelled` do hook, entÃ£o
+  // uma tela que saiu nÃ£o recebe atualizaÃ§Ã£o tardia.
   return {
     promise: current.promise,
     release: () => {
@@ -69,9 +69,9 @@ function loadCell(key: string, center: Coordinates): { promise: Promise<PoiItem[
 
 export function useNearbyPois(center: Coordinates | null | undefined, enabled = true) {
   const [items, setItems] = useState<PoiItem[]>([]);
-  // Não consultamos o Overpass a cada pequena variação do GPS. Uma célula de
-  // aproximadamente 220 m mantém boa cobertura sobre o raio de 1 km e
-  // reduz bastante o número de chamadas durante a simulação.
+  // NÃ£o consultamos o Overpass a cada pequena variaÃ§Ã£o do GPS. Uma cÃ©lula de
+  // aproximadamente 220 m mantÃ©m boa cobertura sobre o raio de 1 km e
+  // reduz bastante o nÃºmero de chamadas durante a simulaÃ§Ã£o.
   const key = center
     ? `${(Math.round(center.latitude / POI_CELL_DEGREES) * POI_CELL_DEGREES).toFixed(3)},${(Math.round(center.longitude / POI_CELL_DEGREES) * POI_CELL_DEGREES).toFixed(3)}`
     : null;
@@ -95,16 +95,16 @@ export function useNearbyPois(center: Coordinates | null | undefined, enabled = 
             setItems(result);
             return;
           }
-          // Não achou nenhum POI nesta tentativa. Tenta novamente nesta mesma
-          // célula antes de desistir, porque o serviço público pode responder vazio
-          // durante uma oscilação.
+          // NÃ£o achou nenhum POI nesta tentativa. Tenta novamente nesta mesma
+          // cÃ©lula antes de desistir, porque o serviÃ§o pÃºblico pode responder vazio
+          // durante uma oscilaÃ§Ã£o.
           if (n < MAX_ATTEMPTS) {
             timer = setTimeout(() => attempt(n + 1), 1800 * n);
           }
         })
         .catch(() => {
-          // Não apaga os POIs anteriores só porque uma consulta transitória
-          // falhou (a fonte pública às vezes oscila): tenta de novo com espera
+          // NÃ£o apaga os POIs anteriores sÃ³ porque uma consulta transitÃ³ria
+          // falhou (a fonte pÃºblica Ã s vezes oscila): tenta de novo com espera
           // crescente, sem bloquear a tela.
           release();
           if (cancelled || n >= MAX_ATTEMPTS) return;

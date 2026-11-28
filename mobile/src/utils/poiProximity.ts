@@ -2,19 +2,16 @@ import { PoiCategory, PoiItem } from '../services/api/poiService';
 import { Coordinates } from '../types/location';
 import { distanceMeters } from './geo';
 
-/** Raio (m) em torno da posição REAL do usuário para considerar um POI próximo (US09). */
+/** Raio em metros para considerar um POI próximo do usuário. */
 export const POI_PROXIMITY_METERS = 70;
 
-/** Raio (m) usado para exibir POIs no mapa ao redor da posição atual do usuário. */
+/** Raio em metros para exibir POIs no mapa. */
 export const POI_MAP_PROXIMITY_METERS = 100;
 
-/**
- * Folga (m) para considerar que o usuário SAIU da área de um POI.
- * A entrada continua exigindo no máximo POI_PROXIMITY_METERS.
- */
+/** Folga para considerar que o usuário ainda está dentro da área do POI. */
 export const POI_EXIT_HYSTERESIS_METERS = 15;
 
-/** Categorias de POI essenciais usadas pelo GuiaMobi. */
+/** Categorias de POI usadas pelo GuiaMobi. */
 export const POI_CATEGORY_PRIORITY: readonly PoiCategory[] = [
   'hospital',
   'pharmacy',
@@ -22,11 +19,13 @@ export const POI_CATEGORY_PRIORITY: readonly PoiCategory[] = [
   'square',
 ];
 
-export function isSupportedPoiCategory(category: string): category is PoiCategory {
+export function isSupportedPoiCategory(
+  category: string,
+): category is PoiCategory {
   return (POI_CATEGORY_PRIORITY as readonly string[]).includes(category);
 }
 
-/** POIs das categorias aceitas dentro do raio informado, do mais próximo ao mais distante. */
+/** Retorna os POIs suportados dentro do raio, do mais próximo ao mais distante. */
 export function poisWithinRadius(
   position: Coordinates,
   pois: PoiItem[],
@@ -34,7 +33,10 @@ export function poisWithinRadius(
 ): PoiItem[] {
   return pois
     .filter((poi) => isSupportedPoiCategory(poi.category))
-    .map((poi) => ({ poi, distance: distanceMeters(position, poi) }))
+    .map((poi) => ({
+      poi,
+      distance: distanceMeters(position, poi),
+    }))
     .filter(({ distance }) => distance <= radius)
     .sort((a, b) => a.distance - b.distance)
     .map(({ poi }) => poi);
@@ -44,17 +46,16 @@ export interface PoiProximityResult {
   /** POIs atualmente dentro da área. */
   inside: Map<string, PoiItem>;
 
-  /** Todos os POIs que ENTRARAM na área nesta atualização. */
+  /** POIs que entraram na área nesta atualização. */
   announces: PoiItem[];
 }
 
 /**
- * Detecta entradas na área de proximidade usando somente a posição atual do usuário.
+ * Detecta entrada e saída da área de proximidade.
  *
- * - Um POI que já está dentro não é repetido.
- * - Quando vários POIs entram na mesma atualização, todos são anunciados.
- * - A ordem segue a proximidade.
- * - Ao sair da área + folga, o POI pode ser anunciado novamente em uma nova entrada.
+ * Um POI não é anunciado novamente enquanto o usuário permanecer
+ * dentro da área. Depois de sair da área + folga e entrar novamente,
+ * ele pode ser anunciado outra vez.
  */
 export function updatePoiProximity(
   position: Coordinates,
@@ -69,7 +70,8 @@ export function updatePoiProximity(
     }
   }
 
-  // Mantém POIs que já estavam dentro mesmo se a consulta espacial tiver mudado.
+  // Mantém os POIs anteriormente detectados enquanto ainda estiverem
+  // dentro da área, mesmo que a consulta espacial mude.
   for (const [id, poi] of previousInside) {
     if (!candidates.has(id)) {
       candidates.set(id, poi);
@@ -85,7 +87,8 @@ export function updatePoiProximity(
 
     const isInside =
       distance <= POI_PROXIMITY_METERS ||
-      (wasInside && distance <= POI_PROXIMITY_METERS + POI_EXIT_HYSTERESIS_METERS);
+      (wasInside &&
+        distance <= POI_PROXIMITY_METERS + POI_EXIT_HYSTERESIS_METERS);
 
     if (!isInside) continue;
 
@@ -105,13 +108,12 @@ export function updatePoiProximity(
 }
 
 /**
- * Expande abreviações comuns de endereços antes de enviar o texto ao TTS.
- * Mantém o nome original para exibição no mapa.
+ * Expande abreviações comuns antes do texto chegar ao TTS.
  */
 export function normalizeSpeechPlaceName(value: string): string {
   const replacements: Array<[RegExp, string]> = [
-    [/(^|[\s,])Pç\.?(?=\s)/gi, '$1Praça'],
     [/(^|[\s,])Pça\.?(?=\s)/gi, '$1Praça'],
+    [/(^|[\s,])Pç\.?(?=\s)/gi, '$1Praça'],
     [/(^|[\s,])R\.?(?=\s)/gi, '$1Rua'],
     [/(^|[\s,])Av\.?(?=\s)/gi, '$1Avenida'],
     [/(^|[\s,])Rod\.?(?=\s)/gi, '$1Rodovia'],
@@ -121,15 +123,22 @@ export function normalizeSpeechPlaceName(value: string): string {
   ];
 
   return replacements
-    .reduce((text, [pattern, replacement]) => text.replace(pattern, replacement), value)
+    .reduce(
+      (text, [pattern, replacement]) =>
+        text.replace(pattern, replacement),
+      value,
+    )
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 const stripAccents = (value: string) =>
-  value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/** O nome já cita a categoria? Evita falar "Hospital Hospital Municipal". */
-export function nameMentionsCategory(name: string, categoryLabel: string): boolean {
+/** Evita falar "Hospital Hospital..." quando o nome já contém a categoria. */
+export function nameMentionsCategory(
+  name: string,
+  categoryLabel: string,
+): boolean {
   return stripAccents(name).includes(stripAccents(categoryLabel));
 }

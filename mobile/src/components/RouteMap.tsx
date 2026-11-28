@@ -36,11 +36,11 @@ interface RouteMapProps {
   accessibilityLabel: string;
   badge?: string;
   offlineRegionKey?: string | null;
-  /** Exibe as paradas intermediárias somente durante a navegação iniciada. */
+  /** Exibe as paradas intermediÃ¡rias somente durante a navegaÃ§Ã£o iniciada. */
   showIntermediateStops?: boolean;
-  /** Mantém a legenda estável durante uma viagem, mesmo quando os marcadores entram/saem. */
+  /** MantÃ©m a legenda estÃ¡vel durante uma viagem, mesmo quando os marcadores entram/saem. */
   stableLegend?: boolean;
-  /** Define a legenda específica da tela. */
+  /** Define a legenda especÃ­fica da tela. */
   legendVariant?: 'default' | 'route' | 'tracking';
 }
 
@@ -110,7 +110,7 @@ function markerColor(kind: MarkerKind): string {
 
 /**
  * Tamanho fixo dos marcadores na tela.
- * Não depende do nível de zoom do mapa.
+ * NÃ£o depende do nÃ­vel de zoom do mapa.
  */
 function markerSize(_kind: MarkerKind): number {
   return 10;
@@ -172,70 +172,22 @@ function normalizePoiText(value?: string | null): string {
 }
 
 /**
- * Mantém no mapa somente os POIs considerados essenciais:
- * - praças
- * - saúde: hospitais, farmácias, clínicas e odontologia
- * - bancos e serviços bancários
+ * MantÃ©m no mapa somente os POIs considerados essenciais:
+ * - praÃ§as
+ * - saÃºde: hospitais, farmÃ¡cias, clÃ­nicas e odontologia
+ * - bancos e serviÃ§os bancÃ¡rios
  *
  * Compras, supermercados, escolas, faculdades e demais categorias
- * não entram no mapa.
+ * nÃ£o entram no mapa.
  */
 function isEssentialPoi(poi: MapPoi): boolean {
-  const category = normalizePoiText(poi.category);
-  const name = normalizePoiText(poi.name);
-
-  const essentialCategoryTerms = [
-    'square',
-    'praca',
-    'plaza',
-    'hospital',
-    'pharmacy',
-    'farmacia',
-    'drogaria',
-    'drugstore',
-    'clinic',
-    'clinica',
-    'dentist',
-    'odontolog',
-    'medical',
-    'health',
-    'saude',
-    'doctor',
-    'healthcare',
-    'bank',
-    'banco',
-    'banking',
-    'atm',
-    'financial',
-    'financeiro',
-    'finance',
-    'caixa eletronico',
-  ];
-
-  const essentialNameTerms = [
-    'praca',
-    'hospital',
-    'farmacia',
-    'drogaria',
-    'clinica',
-    'clinica odontologica',
-    'odontolog',
-    'dentista',
-    'saude',
-    'banco',
-    'caixa eletronico',
-  ];
-
-  const categoryIsEssential = essentialCategoryTerms.some((term) =>
-    category.includes(term),
+  return (
+    poi.category === 'hospital' ||
+    poi.category === 'pharmacy' ||
+    poi.category === 'bank' ||
+    poi.category === 'square'
   );
-
-  if (categoryIsEssential) return true;
-
-  return essentialNameTerms.some((term) => name.includes(term));
 }
-
-
 const MAX_MAP_SHAPE_POINTS = 2000;
 
 function limitMapCoordinates(points: Coordinates[]): Coordinates[] {
@@ -432,7 +384,7 @@ export function RouteMap({
         { duration: 180 },
       );
     } catch {
-      // O mapa continua utilizável mesmo quando o comando programático não está disponível.
+      // O mapa continua utilizÃ¡vel mesmo quando o comando programÃ¡tico nÃ£o estÃ¡ disponÃ­vel.
     }
   }, [offlineMapMode, offlineMinZoom, offlineMaxZoom]);
 
@@ -490,7 +442,7 @@ export function RouteMap({
                   style={styles.calloutClose}
                 >
                   <AccessibleText variant="title" weight="extrabold">
-                    ×
+                    Ã—
                   </AccessibleText>
                 </Pressable>
               ) : null}
@@ -834,7 +786,7 @@ export function RouteMap({
               weight="extrabold"
               color={c.text}
             >
-              −
+              âˆ’
             </AccessibleText>
           </Pressable>
         </View>

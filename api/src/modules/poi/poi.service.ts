@@ -11,15 +11,15 @@ export interface PoiItem {
 }
 
 /**
- * Pontos de referência reais (hospitais, bancos, praças, farmácias, escolas)
+ * Pontos de referÃƒÂªncia reais (hospitais, bancos, praÃƒÂ§as, farmÃƒÂ¡cias, escolas)
  * ao redor de um ponto, vindos do OpenStreetMap via Overpass API - uma fonte
- * pública e gratuita, consultada só pelo backend (o app nunca fala com ela).
+ * pÃƒÂºblica e gratuita, consultada sÃƒÂ³ pelo backend (o app nunca fala com ela).
  *
- * Boas práticas da Overpass (https://wiki.openstreetmap.org/wiki/Overpass_API):
- * User-Agent identificado, raio pequeno (máx. 1 km), timeout curto, consultas
- * em série (uma por vez) e cache - a mesma região não é consultada de novo
- * durante o TTL. Não há lista fixa: se o OSM não tem POI ali, o retorno é
- * vazio. Cobertura depende do mapeamento voluntário do OSM em SJC.
+ * Boas prÃƒÂ¡ticas da Overpass (https://wiki.openstreetmap.org/wiki/Overpass_API):
+ * User-Agent identificado, raio pequeno (mÃƒÂ¡x. 1 km), timeout curto, consultas
+ * em sÃƒÂ©rie (uma por vez) e cache - a mesma regiÃƒÂ£o nÃƒÂ£o ÃƒÂ© consultada de novo
+ * durante o TTL. NÃƒÂ£o hÃƒÂ¡ lista fixa: se o OSM nÃƒÂ£o tem POI ali, o retorno ÃƒÂ©
+ * vazio. Cobertura depende do mapeamento voluntÃƒÂ¡rio do OSM em SJC.
  */
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -61,10 +61,10 @@ interface OverpassElement {
   tags?: Record<string, string>;
 }
 
-/** Praça no OSM: place=square, ou parque/praça nomeado como "Praça ...". */
+/** PraÃƒÂ§a no OSM: place=square, ou parque/praÃƒÂ§a nomeado como "PraÃƒÂ§a ...". */
 function isSquare(tags: Record<string, string>): boolean {
   if (tags.place === 'square') return true;
-  return (tags.leisure === 'park' || tags.leisure === 'garden') && /^pra[çc]a\b/i.test(tags.name ?? '');
+  return (tags.leisure === 'park' || tags.leisure === 'garden') && /^pra[ÃƒÂ§c]a\b/i.test(tags.name ?? '');
 }
 
 function categoryOf(tags: Record<string, string> | undefined, wanted: PoiCategory[]): PoiCategory | null {
@@ -82,7 +82,7 @@ function categoryOf(tags: Record<string, string> | undefined, wanted: PoiCategor
 }
 
 export function buildOverpassQuery(lat: number, lng: number, radius: number, categories: PoiCategory[]): string {
-  // Uma única busca agrupada é bem mais leve que várias consultas separadas.
+  // Uma ÃƒÂºnica busca agrupada ÃƒÂ© bem mais leve que vÃƒÂ¡rias consultas separadas.
   const around = `(around:${radius},${lat},${lng})`;
   const amenities = categories
     .map((category) => OSM_FILTERS[category].match(/"amenity"="([^"]+)"/)?.[1])
@@ -92,7 +92,7 @@ export function buildOverpassQuery(lat: number, lng: number, radius: number, cat
   if (amenities.length > 0) clauses.push(`nwr["amenity"~"^(${amenities.join('|')})$"]${around};`);
   if (categories.includes('square')) {
     clauses.push(`nwr["place"="square"]${around};`);
-    clauses.push(`nwr["leisure"~"^(park|garden)$"]["name"~"^Pra[çc]a",i]${around};`);
+    clauses.push(`nwr["leisure"~"^(park|garden)$"]["name"~"^Pra[ÃƒÂ§c]a",i]${around};`);
   }
 
   return `[out:json][timeout:6];(${clauses.join('')});out center 150;`;
@@ -114,15 +114,15 @@ export const poiService = {
     console.info(`[POI] iniciando consulta ${key}.`);
     const queueStartedAt = Date.now();
     const endpoints = Array.from(new Set([
-      // Mantém um endpoint público estável como primeira tentativa mesmo quando
-      // o Render ainda estiver com OVERPASS_URL de uma configuração antiga.
+      // MantÃƒÂ©m um endpoint pÃƒÂºblico estÃƒÂ¡vel como primeira tentativa mesmo quando
+      // o Render ainda estiver com OVERPASS_URL de uma configuraÃƒÂ§ÃƒÂ£o antiga.
       'https://overpass-api.de/api/interpreter',
       env.OVERPASS_URL,
       ...env.OVERPASS_FALLBACK_URLS.split(',').map((url) => url.trim()).filter(Boolean),
     ]));
 
     const elements = await enqueue(async () => {
-      console.info(`[POI] ${key} entrou na execução após ${Date.now() - queueStartedAt}ms.`);
+      console.info(`[POI] ${key} entrou na execuÃƒÂ§ÃƒÂ£o apÃƒÂ³s ${Date.now() - queueStartedAt}ms.`);
 
       const queryEndpoint = async (endpoint: string): Promise<OverpassElement[]> => {
         const controller = new AbortController();
@@ -141,7 +141,6 @@ export const poiService = {
           if (!response.ok) throw new Error(`overpass status ${response.status}`);
           const body = (await response.json()) as { elements?: OverpassElement[] };
           const result = body.elements ?? [];
-          if (result.length === 0) throw new Error('overpass resposta vazia');
           return result;
         } finally {
           clearTimeout(timer);
@@ -150,7 +149,7 @@ export const poiService = {
 
       let lastError: unknown = null;
       // Dois espelhos por vez evitam a fila de dezenas de consultas antigas
-      // quando a simulação atravessa várias células rapidamente. O primeiro
+      // quando a simulaÃƒÂ§ÃƒÂ£o atravessa vÃƒÂ¡rias cÃƒÂ©lulas rapidamente. O primeiro
       // espelho que retornar elementos vence.
       for (let index = 0; index < endpoints.length; index += 2) {
         const batch = endpoints.slice(index, index + 2);
@@ -158,17 +157,24 @@ export const poiService = {
         const success = settled.find((result): result is PromiseFulfilledResult<OverpassElement[]> => result.status === 'fulfilled');
         if (success) {
           console.info(`[POI] ${key} respondeu com ${success.value.length} elemento(s).`);
-          return success.value;
+
+          // Resposta vazia nÃ£o encerra a busca:
+          // tenta o prÃ³ximo espelho antes de desistir.
+          if (success.value.length > 0) {
+          if (success.value.length > 0) {
+            return success.value;
+          }
+          }
         }
         for (const result of settled) if (result.status === 'rejected') lastError = result.reason;
-        for (const endpoint of batch) console.warn(`[POI] falha em ${endpoint} para ${key}; tentando os próximos espelhos.`);
+        for (const endpoint of batch) console.warn(`[POI] falha em ${endpoint} para ${key}; tentando os prÃƒÂ³ximos espelhos.`);
       }
 
       throw lastError instanceof Error ? lastError : new Error('nenhum endpoint Overpass respondeu');
     }).catch((error) => {
-      // Falha transitória não derruba a rota: o hook preserva o último cache
+      // Falha transitÃƒÂ³ria nÃƒÂ£o derruba a rota: o hook preserva o ÃƒÂºltimo cache
       // e tenta novamente em seguida.
-      console.error('Falha na consulta de pontos de referência:', error);
+      console.error('Falha na consulta de pontos de referÃƒÂªncia:', error);
       return [] as OverpassElement[];
     });
 
@@ -195,7 +201,7 @@ export const poiService = {
     if (items.length > 0) {
       cache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, items });
     }
-    console.info(`[POI] consulta ${key} concluída em ${Date.now() - requestStartedAt}ms (${items.length} item(ns)).`);
+    console.info(`[POI] consulta ${key} concluÃƒÂ­da em ${Date.now() - requestStartedAt}ms (${items.length} item(ns)).`);
 
     return items;
   },
