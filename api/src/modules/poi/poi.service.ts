@@ -114,11 +114,17 @@ export const poiService = {
     console.info(`[POI] iniciando consulta ${key}.`);
     const queueStartedAt = Date.now();
     const endpoints = Array.from(new Set([
-      // MantÃƒÂ©m um endpoint pÃƒÂºblico estÃƒÂ¡vel como primeira tentativa mesmo quando
-      // o Render ainda estiver com OVERPASS_URL de uma configuraÃƒÂ§ÃƒÂ£o antiga.
-      'https://overpass-api.de/api/interpreter',
+      'https://ovp.dresel.systems/api-sa/interpreter',
       env.OVERPASS_URL,
-      ...env.OVERPASS_FALLBACK_URLS.split(',').map((url) => url.trim()).filter(Boolean),
+      ...env.OVERPASS_FALLBACK_URLS
+        .split(',')
+        .map((url) => url.trim())
+        .filter(Boolean),
+      'https://overpass.private.coffee/api/interpreter',
+      'https://lz4.overpass-api.de/api/interpreter',
+      'https://z.overpass-api.de/api/interpreter',
+      'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+      'https://overpass-api.de/api/interpreter',
     ]));
 
     const elements = await enqueue(async () => {
@@ -153,19 +159,43 @@ export const poiService = {
       // espelho que retornar elementos vence.
       for (let index = 0; index < endpoints.length; index += 2) {
         const batch = endpoints.slice(index, index + 2);
-        const settled = await Promise.allSettled(batch.map((endpoint) => queryEndpoint(endpoint)));
-        const success = settled.find((result): result is PromiseFulfilledResult<OverpassElement[]> => result.status === 'fulfilled');
-        if (success) {
-          console.info(`[POI] ${key} respondeu com ${success.value.length} elemento(s).`);
+        const settled = await Promise.allSettled(
+          batch.map((endpoint) => queryEndpoint(endpoint)),
+        );
 
-          // Resposta vazia nÃ£o encerra a busca:
-          // tenta o prÃ³ximo espelho antes de desistir.
-          if (success.value.length > 0) {
-            return success.value;
+        const successfulResults = settled.filter(
+          (result): result is PromiseFulfilledResult<OverpassElement[]> =>
+            result.status === 'fulfilled',
+        );
+
+        const successWithElements = successfulResults.find(
+          (result) => result.value.length > 0,
+        );
+
+        if (successWithElements) {
+          console.info(
+            `[POI] ${key} respondeu com ${successWithElements.value.length} elemento(s).`,
+          );
+          return successWithElements.value;
+        }
+
+        if (successfulResults.length > 0) {
+          console.warn(
+            `[POI] ${key} teve respostas válidas, mas vazias; tentando os próximos espelhos.`,
+          );
+        }
+
+        for (const result of settled) {
+          if (result.status === 'rejected') {
+            lastError = result.reason;
           }
         }
-        for (const result of settled) if (result.status === 'rejected') lastError = result.reason;
-        for (const endpoint of batch) console.warn(`[POI] falha em ${endpoint} para ${key}; tentando os prÃƒÂ³ximos espelhos.`);
+
+        for (const endpoint of batch) {
+          console.warn(
+            `[POI] sem elementos utilizáveis em ${endpoint} para ${key}; tentando os próximos espelhos.`,
+          );
+        }
       }
 
       throw lastError instanceof Error ? lastError : new Error('nenhum endpoint Overpass respondeu');

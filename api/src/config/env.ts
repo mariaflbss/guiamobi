@@ -37,7 +37,7 @@ const envSchema = z.object({
     .string()
     .optional()
     .default(
-      'https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter,https://lz4.overpass-api.de/api/interpreter,https://z.overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+      'https://ovp.dresel.systems/api-sa/interpreter,https://overpass.private.coffee/api/interpreter,https://lz4.overpass-api.de/api/interpreter,https://z.overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter,https://overpass-api.de/api/interpreter',
     ),
   TRANSIT_DATA_SOURCE: z.string().optional().default('seed'),
   ALLOW_DEMO_TRANSIT_DATA: z
