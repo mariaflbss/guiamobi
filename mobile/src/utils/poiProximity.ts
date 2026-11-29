@@ -3,10 +3,10 @@ import { Coordinates } from '../types/location';
 import { distanceMeters } from './geo';
 
 /** Raio em metros para considerar um POI próximo do usuário. */
-export const POI_PROXIMITY_METERS = 90;
+export const POI_PROXIMITY_METERS = 80;
 
 /** Raio em metros para exibir POIs no mapa. */
-export const POI_MAP_PROXIMITY_METERS = 150;
+export const POI_MAP_PROXIMITY_METERS = 200;
 
 /** Folga para considerar que o usuário ainda está dentro da área do POI. */
 export const POI_EXIT_HYSTERESIS_METERS = 15;
@@ -14,7 +14,9 @@ export const POI_EXIT_HYSTERESIS_METERS = 15;
 /** Categorias de POI usadas pelo GuiaMobi. */
 export const POI_CATEGORY_PRIORITY: readonly PoiCategory[] = [
   'hospital',
+  'clinic',
   'pharmacy',
+  'dentist',
   'bank',
   'square',
 ];

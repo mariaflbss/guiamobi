@@ -2,7 +2,7 @@ import { httpClient } from './httpClient';
 import { Coordinates } from '../../types/location';
 
 /** US09: somente estas categorias são usadas pelo app (hospital, farmácia, banco e praça). */
-export type PoiCategory = 'hospital' | 'pharmacy' | 'bank' | 'square';
+export type PoiCategory = 'hospital' | 'clinic' | 'pharmacy' | 'dentist' | 'bank' | 'square';
 
 export interface PoiItem {
   id: string;

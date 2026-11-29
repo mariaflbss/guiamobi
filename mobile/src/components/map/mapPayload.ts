@@ -23,7 +23,7 @@ export interface MapFavorite {
 
 export interface MapPoi {
   id: string;
-  category: 'hospital' | 'pharmacy' | 'bank' | 'square';
+  category: 'hospital' | 'clinic' | 'pharmacy' | 'dentist' | 'bank' | 'square';
   name: string | null;
   latitude: number;
   longitude: number;

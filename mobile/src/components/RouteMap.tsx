@@ -183,7 +183,9 @@ function normalizePoiText(value?: string | null): string {
 function isEssentialPoi(poi: MapPoi): boolean {
   return (
     poi.category === 'hospital' ||
+    poi.category === 'clinic' ||
     poi.category === 'pharmacy' ||
+    poi.category === 'dentist' ||
     poi.category === 'bank' ||
     poi.category === 'square'
   );
@@ -255,7 +257,9 @@ export function RouteMap({
   const poiLabels = useMemo(
     () => ({
       hospital: t('routeDetail.poi.hospital'),
+      clinic: t('routeDetail.poi.clinic'),
       pharmacy: t('routeDetail.poi.pharmacy'),
+      dentist: t('routeDetail.poi.dentist'),
       bank: t('routeDetail.poi.bank'),
       square: t('routeDetail.poi.square'),
     }),

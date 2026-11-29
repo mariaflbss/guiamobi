@@ -9,7 +9,7 @@ import { isSupportedPoiCategory } from '../utils/poiProximity';
  * A posiÃ§Ã£o Ã© arredondada para reaproveitar cache sem consultar a
  * fonte pÃºblica a cada pequena variaÃ§Ã£o do GPS.
  */
-const POI_CATEGORIES: PoiItem['category'][] = ['hospital', 'pharmacy', 'bank', 'square'];
+const POI_CATEGORIES: PoiItem['category'][] = ['hospital', 'clinic', 'pharmacy', 'dentist', 'bank', 'square'];
 const clientCache = new Map<string, PoiItem[]>();
 const clientPending = new Map<string, { promise: Promise<PoiItem[]>; controller: AbortController; refs: number }>();
 const MAX_CLIENT_CACHE = 60;
