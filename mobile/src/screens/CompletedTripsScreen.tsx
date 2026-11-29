@@ -34,7 +34,22 @@ function RatingFace({ value }: { value: number | null }) {
   if (!value) return <AccessibleText variant="caption" color={theme.colors.textSecondary}>Sem avaliação</AccessibleText>;
   const index = Math.max(0, Math.min(2, value - 1));
   const Face = FACE_ICONS[index];
-  return <View style={styles.face}><Icon icon={Face} size={24} color={theme.colors.primary} /><AccessibleText variant="caption" weight="bold">{RATING_LABELS[index]}</AccessibleText></View>;
+  return (
+    <View style={styles.face}>
+      <Icon
+        icon={Face}
+        size={24}
+        color={[theme.colors.error, theme.colors.warningStrong, theme.colors.success][index]}
+      />
+      <AccessibleText
+        variant="caption"
+        weight="bold"
+        color={[theme.colors.error, theme.colors.warningStrong, theme.colors.success][index]}
+      >
+        {RATING_LABELS[index]}
+      </AccessibleText>
+    </View>
+  );
 }
 
 function FaceValue({ value }: { value: number | null }) {

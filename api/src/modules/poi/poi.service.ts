@@ -161,9 +161,7 @@ export const poiService = {
           // Resposta vazia nÃ£o encerra a busca:
           // tenta o prÃ³ximo espelho antes de desistir.
           if (success.value.length > 0) {
-          if (success.value.length > 0) {
             return success.value;
-          }
           }
         }
         for (const result of settled) if (result.status === 'rejected') lastError = result.reason;

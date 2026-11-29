@@ -128,26 +128,85 @@ export function ArrivalScreen({ route, navigation }: Props) {
   }
 
   async function attachPhoto() {
-    try {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert('Permissão necessária', 'Permita o acesso à câmera para anexar uma foto.');
-        return;
-      }
+    Alert.alert(
+      'Adicionar uma foto',
+      'Escolha de onde deseja pegar a foto deste relato.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Tirar foto',
+          onPress: () => {
+            void (async () => {
+              try {
+                const permission =
+                  await ImagePicker.requestCameraPermissionsAsync();
 
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        quality: 0.8,
-      });
+                if (!permission.granted) {
+                  Alert.alert(
+                    'Permissão necessária',
+                    'Permita o acesso à câmera para anexar uma foto.',
+                  );
+                  return;
+                }
 
-      if (!result.canceled && result.assets?.[0]?.uri) {
-        setReportPhotoUri(result.assets[0].uri);
-        announce('Foto anexada.', { haptic: 'success' });
-      }
-    } catch {
-      Alert.alert('Relatar problema', 'Não foi possível anexar a foto. Tente novamente.');
-    }
+                const result = await ImagePicker.launchCameraAsync({
+                  mediaTypes: ['images'],
+                  allowsEditing: true,
+                  quality: 0.8,
+                });
+
+                if (!result.canceled && result.assets?.[0]?.uri) {
+                  setReportPhotoUri(result.assets[0].uri);
+                  announce('Foto anexada.', { haptic: 'success' });
+                }
+              } catch {
+                Alert.alert(
+                  'Relatar problema',
+                  'Não foi possível anexar a foto. Tente novamente.',
+                );
+              }
+            })();
+          },
+        },
+        {
+          text: 'Escolher da galeria',
+          onPress: () => {
+            void (async () => {
+              try {
+                const permission =
+                  await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+                if (!permission.granted) {
+                  Alert.alert(
+                    'Permissão necessária',
+                    'Permita o acesso às fotos para anexar uma imagem.',
+                  );
+                  return;
+                }
+
+                const result =
+                  await ImagePicker.launchImageLibraryAsync({
+                    mediaTypes: ['images'],
+                    allowsEditing: true,
+                    quality: 0.8,
+                    selectionLimit: 1,
+                  });
+
+                if (!result.canceled && result.assets?.[0]?.uri) {
+                  setReportPhotoUri(result.assets[0].uri);
+                  announce('Foto anexada.', { haptic: 'success' });
+                }
+              } catch {
+                Alert.alert(
+                  'Relatar problema',
+                  'Não foi possível anexar a foto. Tente novamente.',
+                );
+              }
+            })();
+          },
+        },
+      ],
+    );
   }
 
   async function saveFeedback() {
@@ -248,9 +307,21 @@ export function ArrivalScreen({ route, navigation }: Props) {
                 accessibilityRole="radio"
                 accessibilityLabel={label}
                 accessibilityState={{ selected, checked: selected }}
-                style={[styles.faceOption, { borderColor: selected ? c.primary : c.border, backgroundColor: selected ? c.primarySoft : c.surface }]}
+                style={[
+                  styles.faceOption,
+                  {
+                    borderColor: selected
+                      ? [c.error, c.warningStrong, c.success][index]
+                      : c.border,
+                    backgroundColor: selected ? c.surfaceAlt : c.surface,
+                  },
+                ]}
               >
-                <Icon icon={option.icon} size={34} color={selected ? c.primary : c.textSecondary} />
+                <Icon
+                  icon={option.icon}
+                  size={34}
+                  color={[c.error, c.warningStrong, c.success][index]}
+                />
                 <AccessibleText variant="caption" weight={selected ? 'extrabold' : 'semibold'} style={styles.center}>{label}</AccessibleText>
               </Pressable>
             );
@@ -324,7 +395,10 @@ export function ArrivalScreen({ route, navigation }: Props) {
                 return (
                   <Pressable
                     key={value}
-                    onPress={() => { playClickSound(); setProblemType(value); }}
+                    onPress={() => {
+                      playClickSound();
+                      setProblemType(selected ? null : value);
+                    }}
                     accessibilityRole="radio"
                     accessibilityLabel={label}
                     accessibilityState={{ selected, checked: selected }}
@@ -353,9 +427,20 @@ export function ArrivalScreen({ route, navigation }: Props) {
               onPress={() => void attachPhoto()}
             />
 
-            <MicrophoneButton onTranscript={setReportTranscription} />
+            <MicrophoneButton
+              continuous={false}
+              onTranscript={setReportTranscription}
+              onFinalTranscript={setReportTranscription}
+            />
             {reportTranscription ? (
-              <AccessibleText variant="caption" weight="bold" color={c.success}>Transcrição registrada.</AccessibleText>
+              <Card style={{ marginTop: 8 }}>
+                <AccessibleText variant="caption" weight="bold" color={c.success}>
+                  Transcrição
+                </AccessibleText>
+                <AccessibleText variant="body">
+                  {reportTranscription}
+                </AccessibleText>
+              </Card>
             ) : null}
 
             <AccessibleButton label="Fechar relato" variant="link" onPress={() => setReportVisible(false)} />

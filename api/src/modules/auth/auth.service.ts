@@ -73,11 +73,18 @@ export const authService = {
     const resetUrl = `${env.APP_RESET_PASSWORD_URL}?token=${rawToken}`;
 
     try {
-      await sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl, token: rawToken });
+      await sendPasswordResetEmail({
+        to: user.email,
+        name: user.name,
+        resetUrl,
+        token: rawToken,
+      });
     } catch (error) {
-      // A resposta externa continua genérica para não permitir enumeração de
-      // contas. O erro operacional fica apenas no log do servidor.
-      console.error('[RECUPERAÇÃO DE SENHA] Falha no envio do e-mail:', error instanceof Error ? error.message : error);
+      console.error(
+        '[RECUPERAÇÃO DE SENHA] Falha no envio do e-mail:',
+        error instanceof Error ? error.message : error,
+      );
+      throw error;
     }
   },
 

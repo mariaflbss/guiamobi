@@ -3,10 +3,10 @@ import { Coordinates } from '../types/location';
 import { distanceMeters } from './geo';
 
 /** Raio em metros para considerar um POI próximo do usuário. */
-export const POI_PROXIMITY_METERS = 70;
+export const POI_PROXIMITY_METERS = 90;
 
 /** Raio em metros para exibir POIs no mapa. */
-export const POI_MAP_PROXIMITY_METERS = 100;
+export const POI_MAP_PROXIMITY_METERS = 150;
 
 /** Folga para considerar que o usuário ainda está dentro da área do POI. */
 export const POI_EXIT_HYSTERESIS_METERS = 15;

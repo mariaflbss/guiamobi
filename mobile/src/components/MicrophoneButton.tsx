@@ -16,6 +16,7 @@ interface MicrophoneButtonProps {
   onTranscript?: (text: string) => void;
   onFinalTranscript?: (text: string) => void;
   onAudioUri?: (uri: string) => void;
+  continuous?: boolean;
   autoStart?: boolean;
   /** Em buscas de destino, encerra após a primeira transcrição final. */
   autoStopOnFinal?: boolean;
@@ -47,6 +48,7 @@ export function MicrophoneButton({
   onTranscript,
   onFinalTranscript,
   onAudioUri,
+  continuous = true,
   autoStart = false,
   autoStopOnFinal = false,
   compact = false,
@@ -105,7 +107,18 @@ export function MicrophoneButton({
   useSpeechRecognitionEvent('end', () => {
     clearSilenceTimer();
     setRecognizing(false);
+
+    const fallbackTranscript = joinTranscript(
+      finalTranscriptRef.current,
+      interimTranscriptRef.current,
+    );
+
     publishTranscript(interimTranscriptRef.current);
+
+    if (!finalTranscriptRef.current && fallbackTranscript) {
+      onFinalTranscript?.(fallbackTranscript);
+    }
+
     interimTranscriptRef.current = '';
     stoppingRef.current = false;
   });
@@ -118,7 +131,10 @@ export function MicrophoneButton({
     clearSilenceTimer();
 
     if (event.isFinal) {
-      finalTranscriptRef.current = joinTranscript(finalTranscriptRef.current, transcript);
+      finalTranscriptRef.current = joinTranscript(
+        finalTranscriptRef.current,
+        transcript,
+      );
       interimTranscriptRef.current = '';
       publishTranscript();
       onFinalTranscript?.(finalTranscriptRef.current);
@@ -188,7 +204,7 @@ export function MicrophoneButton({
         lang: 'pt-BR',
         interimResults: true,
         maxAlternatives: 1,
-        continuous: true,
+        continuous,
         requiresOnDeviceRecognition: false,
         androidIntentOptions: {
           EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 5000,

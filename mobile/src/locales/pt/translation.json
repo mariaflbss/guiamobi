@@ -250,6 +250,7 @@
     "ambientAdaptationDescription": "Usa o sensor de luz ambiente quando disponível para ajustar a legibilidade da interface."
   },
   "simpleMode": {
+    "minutes": "{{count}} min",
     "title": "Modo Simples",
     "subtitle": "Interface simplificada",
     "badge": "SIMPLES",
@@ -767,6 +768,12 @@
     "deleteScheduledTrip": "Excluir viagem agendada"
   },
   "simulation": {
+    "routeTitle": "Rota da viagem",
+    "routeHint": "Escolha a origem e o destino da viagem.",
+    "chooseOrigin": "Escolher origem",
+    "chooseDestination": "Escolher destino",
+    "selectBothPlaces": "Selecione a origem e o destino.",
+    "whenTitle": "Quando você pretende viajar?",
     "title": "Simular viagem futura",
     "subtitle": "Planeje uma viagem para uma data e horário futuros.",
     "simulatedData": "A simulação usa a última rota pesquisada e dados de lotação estimados para demonstração. Não representa lotação em tempo real.",

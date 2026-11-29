@@ -230,6 +230,7 @@
     "ambientAdaptationDescription": "Uses the ambient light sensor when available to adjust interface readability."
   },
   "simpleMode": {
+    "minutes": "{{count}} min",
     "title": "Simple Mode",
     "subtitle": "Simplified interface",
     "badge": "SIMPLE",
@@ -747,6 +748,12 @@
     "deleteScheduledTrip": "Delete scheduled trip"
   },
   "simulation": {
+    "routeTitle": "Trip route",
+    "routeHint": "Choose the trip origin and destination.",
+    "chooseOrigin": "Choose origin",
+    "chooseDestination": "Choose destination",
+    "selectBothPlaces": "Select the origin and destination.",
+    "whenTitle": "When do you plan to travel?",
     "title": "Simulate future trip",
     "subtitle": "Plan a trip for a future date and time.",
     "simulatedData": "The simulation uses your most recent route and estimated occupancy data for demonstration. It does not represent real-time occupancy.",

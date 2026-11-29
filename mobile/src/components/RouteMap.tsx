@@ -442,7 +442,7 @@ export function RouteMap({
                   style={styles.calloutClose}
                 >
                   <AccessibleText variant="title" weight="extrabold">
-                    Ã—
+                    X
                   </AccessibleText>
                 </Pressable>
               ) : null}
@@ -786,7 +786,7 @@ export function RouteMap({
               weight="extrabold"
               color={c.text}
             >
-              âˆ’
+              -
             </AccessibleText>
           </Pressable>
         </View>
