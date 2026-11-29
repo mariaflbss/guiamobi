@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CommonActions } from '@react-navigation/native';
@@ -63,7 +63,7 @@ export function ArrivalScreen({ route, navigation }: Props) {
   const [problemType, setProblemType] = useState<TripProblemType | null>(null);
   const [problemDescription, setProblemDescription] = useState('');
   const [reportPhotoUri, setReportPhotoUri] = useState<string | null>(null);
-  const [reportTranscription, setReportTranscription] = useState<string | null>(null);
+  const [previewPhotoVisible, setPreviewPhotoVisible] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [arrivedAt] = useState(() => new Date());
@@ -231,7 +231,7 @@ export function ArrivalScreen({ route, navigation }: Props) {
         problemType,
         problemDescription: problemDescription.trim() || null,
         problemPhotoUri: reportPhotoUri,
-        problemAudioUri: reportTranscription,
+        problemAudioUri: null,
       });
 
       setSaved(true);
@@ -410,15 +410,26 @@ export function ArrivalScreen({ route, navigation }: Props) {
               })}
             </View>
 
-            <AccessibleTextInput
-              label="Descrição"
-              placeholder="Explique o que aconteceu"
-              value={problemDescription}
-              onChangeText={setProblemDescription}
-              multiline
-              textAlignVertical="top"
-              style={styles.observationInput}
-            />
+            <View style={styles.descriptionRow}>
+              <View style={styles.descriptionField}>
+                <AccessibleTextInput
+                  label="Descrição do problema"
+                  placeholder="Explique o que aconteceu"
+                  value={problemDescription}
+                  onChangeText={setProblemDescription}
+                  multiline
+                  textAlignVertical="top"
+                  style={styles.observationInput}
+                />
+              </View>
+              <MicrophoneButton
+                compact
+                continuous={false}
+                autoStopOnFinal
+                onTranscript={setProblemDescription}
+                onFinalTranscript={setProblemDescription}
+              />
+            </View>
 
             <AccessibleButton
               label={reportPhotoUri ? 'Substituir foto' : 'Adicionar uma foto'}
@@ -427,26 +438,90 @@ export function ArrivalScreen({ route, navigation }: Props) {
               onPress={() => void attachPhoto()}
             />
 
-            <MicrophoneButton
-              continuous={false}
-              onTranscript={setReportTranscription}
-              onFinalTranscript={setReportTranscription}
-            />
-            {reportTranscription ? (
-              <Card style={{ marginTop: 8 }}>
+            {reportPhotoUri ? (
+              <View style={styles.photoPreviewBlock}>
                 <AccessibleText variant="caption" weight="bold" color={c.success}>
-                  Transcrição
+                  Foto anexada
                 </AccessibleText>
-                <AccessibleText variant="body">
-                  {reportTranscription}
-                </AccessibleText>
-              </Card>
+                <Pressable
+                  onPress={() => {
+                    playClickSound();
+                    setPreviewPhotoVisible(true);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Visualizar imagem anexada"
+                  style={[
+                    styles.photoPreviewButton,
+                    { borderColor: c.border, backgroundColor: c.surface },
+                  ]}
+                >
+                  <Image
+                    source={{ uri: reportPhotoUri }}
+                    style={styles.photoThumbnail}
+                    resizeMode="cover"
+                  />
+                  <AccessibleText
+                    variant="caption"
+                    weight="bold"
+                    color={c.primary}
+                  >
+                    Visualizar imagem anexada
+                  </AccessibleText>
+                </Pressable>
+              </View>
             ) : null}
 
             <AccessibleButton label="Fechar relato" variant="link" onPress={() => setReportVisible(false)} />
           </View>
         )}
       </Card>
+
+      <Modal
+        visible={previewPhotoVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewPhotoVisible(false)}
+        accessibilityViewIsModal
+      >
+        <View style={styles.photoModalBackdrop}>
+          <View
+            style={[
+              styles.photoModalCard,
+              { backgroundColor: c.surface, borderColor: c.border },
+            ]}
+          >
+            <View style={styles.photoModalHeader}>
+              <AccessibleText variant="subtitle" weight="extrabold">
+                Imagem anexada
+              </AccessibleText>
+              <Pressable
+                onPress={() => {
+                  playClickSound();
+                  setPreviewPhotoVisible(false);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Fechar imagem"
+                style={styles.photoModalClose}
+              >
+                <AccessibleText
+                  variant="button"
+                  weight="bold"
+                  color={c.primary}
+                >
+                  ×
+                </AccessibleText>
+              </Pressable>
+            </View>
+            {reportPhotoUri ? (
+              <Image
+                source={{ uri: reportPhotoUri }}
+                style={styles.fullPhoto}
+                resizeMode="contain"
+              />
+            ) : null}
+          </View>
+        </View>
+      </Modal>
 
       <AccessibleButton
         label={saved ? 'Avaliação salva' : t('common.save')}
@@ -513,7 +588,17 @@ const styles = StyleSheet.create({
   faceOption: { flex: 1, minHeight: 112, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 6, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', gap: 8 },
   expandedBlock: { gap: 10 },
   observationInput: { minHeight: 112, paddingTop: 12 },
+  descriptionRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  descriptionField: { flex: 1 },
   problemOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  photoPreviewBlock: { gap: 7 },
+  photoPreviewButton: { borderWidth: 1, borderRadius: 14, padding: 8, gap: 8 },
+  photoThumbnail: { width: '100%', height: 150, borderRadius: 10 },
+  photoModalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', padding: 16 },
+  photoModalCard: { width: '100%', height: '82%', borderRadius: 22, borderWidth: 1, overflow: 'hidden', padding: 14, gap: 10 },
+  photoModalHeader: { flexDirection: 'row', alignItems: 'center' },
+  photoModalClose: { marginLeft: 'auto', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  fullPhoto: { flex: 1, width: '100%' },
   problemOption: { minHeight: MIN_TOUCH_TARGET, borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 9, justifyContent: 'center' },
   button: { alignSelf: 'stretch', marginTop: 2 },
 });

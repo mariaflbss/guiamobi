@@ -866,22 +866,22 @@ export function TrackingScreen({ route, navigation }: Props) {
         ? normalizeSpeechPlaceName(rawName)
         : '';
 
+      if (!name) {
+        continue;
+      }
+
       queueTripSpeech(
-        name
-          ? t('tracking.poiNearbyNamed', {
-              preposition: t(
-                `tracking.poiPreposition.${poi.category}`,
-              ),
-              name: nameMentionsCategory(
-                name,
-                category,
-              )
-                ? name
-                : `${category} ${name}`,
-            })
-          : t(
-              `tracking.poiNearbyUnnamed.${poi.category}`,
-            ),
+        t('tracking.poiNearbyNamed', {
+          preposition: t(
+            `tracking.poiPreposition.${poi.category}`,
+          ),
+          name: nameMentionsCategory(
+            name,
+            category,
+          )
+            ? name
+            : `${category} ${name}`,
+        }),
       );
     }
 

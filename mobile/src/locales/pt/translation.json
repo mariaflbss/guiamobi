@@ -474,13 +474,17 @@
     "poiNearbyNamed": "Você está próximo {{preposition}} {{name}}.",
     "poiPreposition": {
       "hospital": "ao",
+      "clinic": "à",
       "pharmacy": "à",
+      "dentist": "ao",
       "bank": "ao",
       "square": "à"
     },
     "poiNearbyUnnamed": {
       "hospital": "Você está próximo a um hospital.",
+      "clinic": "Você está próximo a uma clínica.",
       "pharmacy": "Você está próximo a uma farmácia.",
+      "dentist": "Você está próximo a um dentista.",
       "bank": "Você está próximo a um banco.",
       "square": "Você está próximo a uma praça."
     },

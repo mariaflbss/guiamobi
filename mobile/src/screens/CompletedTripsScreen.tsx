@@ -67,6 +67,7 @@ export function CompletedTripsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const [items, setItems] = React.useState<TripFeedbackRecord[]>([]);
   const [selected, setSelected] = React.useState<TripFeedbackRecord | null>(null);
+  const [previewPhotoUri, setPreviewPhotoUri] = React.useState<string | null>(null);
   useStatusBarStyle('light');
 
   useFocusEffect(
@@ -120,17 +121,97 @@ export function CompletedTripsScreen() {
                   <View style={styles.modalSection}><AccessibleText variant="subtitle" weight="extrabold">{t('history.observationLabel')}</AccessibleText><AccessibleText variant="body" color={theme.colors.textSecondary}>{selected.note?.trim() || t('history.noObservation')}</AccessibleText></View>
                   <View style={styles.modalSection}>
                     <AccessibleText variant="subtitle" weight="extrabold">{t('history.problemTitle')}</AccessibleText>
-                    {selected.problemType || selected.problemDescription ? <>
-                      <AccessibleText variant="body" weight="bold">{selected.problemType ? t(`history.problemTypes.${selected.problemType}`) : t('history.problemReported')}</AccessibleText>
-                      {selected.problemDescription ? <AccessibleText variant="body" color={theme.colors.textSecondary}>{selected.problemDescription}</AccessibleText> : null}
+                    {selected.problemType || selected.problemDescription || selected.problemAudioUri ? <>
+                      <AccessibleText variant="body" weight="bold">
+                        {selected.problemType
+                          ? ({
+                              line: 'Linha',
+                              stop: 'Parada',
+                              information: 'Informação',
+                              alert: 'Alerta',
+                              other: 'Outro',
+                            } as Record<string, string>)[selected.problemType] || t('history.problemReported')
+                          : t('history.problemReported')}
+                      </AccessibleText>
+                      {(selected.problemDescription?.trim() || selected.problemAudioUri?.trim()) ? (
+                        <AccessibleText variant="body" color={theme.colors.textSecondary}>
+                          {selected.problemDescription?.trim() || selected.problemAudioUri?.trim()}
+                        </AccessibleText>
+                      ) : null}
                     </> : <AccessibleText variant="body" color={theme.colors.textSecondary}>{t('history.noProblem')}</AccessibleText>}
                   </View>
-                  {selected.problemPhotoUri ? <View style={styles.modalSection}><AccessibleText variant="subtitle" weight="extrabold">{t('history.photoLabel')}</AccessibleText><Image source={{ uri: selected.problemPhotoUri }} style={styles.photo} resizeMode="cover" /></View> : null}
-                  {selected.problemAudioUri ? <View style={styles.modalSection}><AccessibleText variant="subtitle" weight="extrabold">{t('history.transcriptionLabel')}</AccessibleText><AccessibleText variant="body" color={theme.colors.textSecondary}>{selected.problemAudioUri}</AccessibleText></View> : null}
+                  {selected.problemPhotoUri ? (
+                    <View style={styles.modalSection}>
+                      <AccessibleText variant="subtitle" weight="extrabold">{t('history.photoLabel')}</AccessibleText>
+                      <Pressable
+                        onPress={() => {
+                          playClickSound();
+                          setPreviewPhotoUri(selected.problemPhotoUri);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel="Visualizar foto anexada"
+                      >
+                        <Image source={{ uri: selected.problemPhotoUri }} style={styles.photo} resizeMode="cover" />
+                        <AccessibleText variant="caption" weight="bold" color={theme.colors.primary} style={styles.photoHint}>
+                          Tocar para visualizar a foto inteira
+                        </AccessibleText>
+                      </Pressable>
+                    </View>
+                  ) : null}
                 </>
               ) : null}
               <AccessibleButton label={t('common.close')} variant="secondary" onPress={() => setSelected(null)} />
             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={Boolean(previewPhotoUri)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewPhotoUri(null)}
+        accessibilityViewIsModal
+      >
+        <View style={styles.photoPreviewBackdrop}>
+          <View
+            style={[
+              styles.photoPreviewCard,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.border,
+              },
+            ]}
+          >
+            <View style={styles.modalHeader}>
+              <AccessibleText variant="subtitle" weight="extrabold">
+                Foto anexada
+              </AccessibleText>
+              <Pressable
+                onPress={() => {
+                  playClickSound();
+                  setPreviewPhotoUri(null);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close')}
+                style={styles.close}
+              >
+                <AccessibleText
+                  variant="button"
+                  weight="bold"
+                  color={theme.colors.primary}
+                >
+                  ×
+                </AccessibleText>
+              </Pressable>
+            </View>
+            {previewPhotoUri ? (
+              <Image
+                source={{ uri: previewPhotoUri }}
+                style={styles.fullPhoto}
+                resizeMode="contain"
+              />
+            ) : null}
           </View>
         </View>
       </Modal>
@@ -151,4 +232,8 @@ const styles = StyleSheet.create({
   close: { marginLeft: 'auto', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   modalSection: { gap: 7 },
   photo: { width: '100%', height: 190, borderRadius: 14 },
+  photoHint: { marginTop: 4 },
+  photoPreviewBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', padding: 16 },
+  photoPreviewCard: { width: '100%', height: '88%', borderRadius: 22, borderWidth: 1, overflow: 'hidden', padding: 14, gap: 10 },
+  fullPhoto: { flex: 1, width: '100%' },
 });
