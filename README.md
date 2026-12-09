@@ -108,13 +108,13 @@ O projeto é composto por uma aplicação mobile e uma API responsável pelos se
 
 O README principal apresenta a ideia e o funcionamento do GuiaMobi de forma geral.
 
-Para conhecer a parte técnica e a organização do projeto:
+Para conhecer mais detalhes sobre o projeto:
 
-**[Backlog]**  
-Histórias de usuário, épicos, sprints e requisitos.
+**[Backlog](https://github.com/mariaflbss/guiamobi/blob/main/Backlog.md)**  
+Histórias de usuário, épicos, sprints, requisitos e tasks do projeto.
 
-**[Arquitetura do projeto]**  
-Estrutura da aplicação, API, tecnologias e comunicação entre os componentes.
+**[Arquitetura](https://github.com/mariaflbss/guiamobi/blob/main/Arquitetura.md)**  
+Estrutura da aplicação, API, tecnologias utilizadas e comunicação entre os componentes.
 
 ---
 
